@@ -1,3 +1,5 @@
+![Identitas visual GigPlan](public/image/assets/identitas.png)
+
 # GigPlan
 
 Aplikasi web pengatur jadwal, kapasitas kuliah, dan estimasi harga untuk mahasiswa freelancer.
