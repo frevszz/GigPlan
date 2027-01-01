@@ -171,7 +171,7 @@ create index if not exists idx_client_drafts_job_id
 create index if not exists idx_client_drafts_user_id
   on public.client_drafts (user_id);
 
--- Chat threads & messages for Ruang Agen (deleting a thread never deletes the job)
+-- Ruang Agen chat threads & messages
 create table if not exists public.chat_threads (
   id uuid primary key default gen_random_uuid(),
   user_id text not null,
@@ -205,3 +205,5 @@ create index if not exists idx_chat_messages_thread_created
   on public.chat_messages (thread_id, created_at asc);
 create index if not exists idx_chat_messages_user_id
   on public.chat_messages (user_id);
+create index if not exists idx_chat_messages_run_id
+  on public.chat_messages (run_id);

@@ -87,9 +87,12 @@ export default function SettingsView() {
         }
         if (Array.isArray(schJson.data)) setSchedules(schJson.data);
         if (Array.isArray(blkJson.data)) setBlockedDates(blkJson.data);
+        setLoading(false);
       })
       .catch(() => {
-        if (active) setError("Gagal memuat pengaturan dari server.");
+        if (!active) return;
+        setError("Gagal memuat pengaturan dari server.");
+        setLoading(false);
       });
 
     return () => {
@@ -267,8 +270,8 @@ export default function SettingsView() {
               <p className="m-0 font-bold text-[#0f172a]">Gemini AI</p>
               <p className="mt-1 mb-0 text-[#475569]">
                 {integrations.gemini === "configured"
-                  ? "Aktif (@google/genai)"
-                  : "Mode agen deterministik 10 tools (isi GEMINI_API_KEY)"}
+                  ? "Aktif"
+                  : "Fallback lokal (isi GEMINI_API_KEY)"}
               </p>
             </div>
           </div>

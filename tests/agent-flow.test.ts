@@ -21,7 +21,7 @@ describe("runAgent end-to-end with local store", () => {
     expect(outcome.pending_actions.length).toBeGreaterThanOrEqual(1);
     expect(outcome.assistant_message.content.length).toBeGreaterThan(20);
 
-    // Human-in-the-loop guarantee: core jobs and active blocks stay unchanged until approval.
+    // Core tables stay untouched before approval.
     const jobsAfter = await store.listJobs();
     const blocksAfter = await store.listJobBlocks({ statuses: ["aktif"] });
     expect(jobsAfter.length).toBe(jobsBefore.length);

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   AgentRun,
   AgentStep,
@@ -39,6 +40,11 @@ export function getCurrentMondayYmd(now = new Date(), tz = DEFAULT_TIMEZONE): st
   return addDaysToYmd(todayYmd, -offsetToMonday);
 }
 
+function seededUuid(userId: string, key: string): string {
+  const hex = createHash("sha256").update(`${userId}:${key}`).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 export function buildDemoDataset(userId: string, now = new Date()): LocalUserDataset {
   const nowIso = now.toISOString();
   const monday = getCurrentMondayYmd(now, DEFAULT_TIMEZONE);
@@ -54,18 +60,18 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
   const nextWednesday = addDaysToYmd(monday, 9);
   const day10 = addDaysToYmd(monday, 10);
 
-  const kopiId = "11111111-1111-4111-8111-111111111101";
-  const batikId = "11111111-1111-4111-8111-111111111102";
-  const bemId = "11111111-1111-4111-8111-111111111103";
-  const sinarId = "11111111-1111-4111-8111-111111111104";
-  const kawanId = "11111111-1111-4111-8111-111111111105";
-  const awanId = "11111111-1111-4111-8111-111111111106";
+  const kopiId = seededUuid(userId, "job:kopi");
+  const batikId = seededUuid(userId, "job:batik");
+  const bemId = seededUuid(userId, "job:bem");
+  const sinarId = seededUuid(userId, "job:sinar");
+  const kawanId = seededUuid(userId, "job:kawan");
+  const awanId = seededUuid(userId, "job:awan");
 
-  const runId = "22222222-2222-4222-8222-222222222201";
-  const threadKopiId = "33333333-3333-4333-8333-333333333301";
-  const threadBemId = "33333333-3333-4333-8333-333333333302";
-  const threadBatikId = "33333333-3333-4333-8333-333333333303";
-  const threadSinarId = "33333333-3333-4333-8333-333333333304";
+  const runId = seededUuid(userId, "run:1");
+  const threadKopiId = seededUuid(userId, "thread:kopi");
+  const threadBemId = seededUuid(userId, "thread:bem");
+  const threadBatikId = seededUuid(userId, "thread:batik");
+  const threadSinarId = seededUuid(userId, "thread:sinar");
 
   const proposedBlocks = [
     { mulai: `${thursday}T10:30:00+07:00`, selesai: `${thursday}T13:30:00+07:00` },
@@ -103,7 +109,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
     },
     class_schedules: [
       {
-        id: "44444444-4444-4444-8444-444444444401",
+        id: seededUuid(userId, "class:1"),
         user_id: userId,
         mata_kuliah: "Basis Data",
         hari: 1,
@@ -114,7 +120,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         created_at: nowIso,
       },
       {
-        id: "44444444-4444-4444-8444-444444444402",
+        id: seededUuid(userId, "class:2"),
         user_id: userId,
         mata_kuliah: "Pemrograman Web",
         hari: 2,
@@ -125,7 +131,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         created_at: nowIso,
       },
       {
-        id: "44444444-4444-4444-8444-444444444403",
+        id: seededUuid(userId, "class:3"),
         user_id: userId,
         mata_kuliah: "Desain Antarmuka",
         hari: 3,
@@ -136,7 +142,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         created_at: nowIso,
       },
       {
-        id: "44444444-4444-4444-8444-444444444404",
+        id: seededUuid(userId, "class:4"),
         user_id: userId,
         mata_kuliah: "Basis Data",
         hari: 4,
@@ -147,7 +153,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         created_at: nowIso,
       },
       {
-        id: "44444444-4444-4444-8444-444444444405",
+        id: seededUuid(userId, "class:5"),
         user_id: userId,
         mata_kuliah: "Statistik",
         hari: 5,
@@ -160,7 +166,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
     ],
     blocked_dates: [
       {
-        id: "55555555-5555-4555-8555-555555555501",
+        id: seededUuid(userId, "blocked:1"),
         user_id: userId,
         judul: "Masa UAS · kapasitas ditutup",
         tipe: "uas",
@@ -314,7 +320,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
     ],
     job_blocks: [
       {
-        id: "66666666-6666-4666-8666-666666666601",
+        id: seededUuid(userId, "block:1"),
         user_id: userId,
         job_id: batikId,
         mulai: `${saturday}T13:00:00+07:00`,
@@ -337,7 +343,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
     ],
     agent_steps: [
       {
-        id: "77777777-7777-4777-8777-777777777701",
+        id: seededUuid(userId, "step:1"),
         run_id: runId,
         user_id: userId,
         nomor: 1,
@@ -348,7 +354,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         dibuat_pada: nowIso,
       },
       {
-        id: "77777777-7777-4777-8777-777777777702",
+        id: seededUuid(userId, "step:2"),
         run_id: runId,
         user_id: userId,
         nomor: 2,
@@ -359,7 +365,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         dibuat_pada: nowIso,
       },
       {
-        id: "77777777-7777-4777-8777-777777777703",
+        id: seededUuid(userId, "step:3"),
         run_id: runId,
         user_id: userId,
         nomor: 3,
@@ -370,7 +376,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         dibuat_pada: nowIso,
       },
       {
-        id: "77777777-7777-4777-8777-777777777704",
+        id: seededUuid(userId, "step:4"),
         run_id: runId,
         user_id: userId,
         nomor: 4,
@@ -385,7 +391,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         dibuat_pada: nowIso,
       },
       {
-        id: "77777777-7777-4777-8777-777777777705",
+        id: seededUuid(userId, "step:5"),
         run_id: runId,
         user_id: userId,
         nomor: 5,
@@ -396,7 +402,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         dibuat_pada: nowIso,
       },
       {
-        id: "77777777-7777-4777-8777-777777777706",
+        id: seededUuid(userId, "step:6"),
         run_id: runId,
         user_id: userId,
         nomor: 6,
@@ -409,7 +415,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
     ],
     pending_actions: [
       {
-        id: "88888888-8888-4888-8888-888888888801",
+        id: seededUuid(userId, "action:1"),
         run_id: runId,
         user_id: userId,
         tipe_aksi: "schedule_blocks",
@@ -432,7 +438,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         dibuat_pada: nowIso,
       },
       {
-        id: "88888888-8888-4888-8888-888888888802",
+        id: seededUuid(userId, "action:2"),
         run_id: runId,
         user_id: userId,
         tipe_aksi: "client_reply",
@@ -490,7 +496,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
     ],
     chat_messages: [
       {
-        id: "99999999-9999-4999-8999-999999999901",
+        id: seededUuid(userId, "msg:1"),
         thread_id: threadKopiId,
         user_id: userId,
         run_id: runId,
@@ -500,7 +506,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         created_at: nowIso,
       },
       {
-        id: "99999999-9999-4999-8999-999999999902",
+        id: seededUuid(userId, "msg:2"),
         thread_id: threadKopiId,
         user_id: userId,
         run_id: runId,
@@ -509,7 +515,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         created_at: nowIso,
       },
       {
-        id: "99999999-9999-4999-8999-999999999903",
+        id: seededUuid(userId, "msg:3"),
         thread_id: threadBemId,
         user_id: userId,
         run_id: null,
@@ -519,7 +525,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         created_at: nowIso,
       },
       {
-        id: "99999999-9999-4999-8999-999999999904",
+        id: seededUuid(userId, "msg:4"),
         thread_id: threadBatikId,
         user_id: userId,
         run_id: null,
@@ -529,7 +535,7 @@ export function buildDemoDataset(userId: string, now = new Date()): LocalUserDat
         created_at: nowIso,
       },
       {
-        id: "99999999-9999-4999-8999-999999999905",
+        id: seededUuid(userId, "msg:5"),
         thread_id: threadSinarId,
         user_id: userId,
         run_id: null,

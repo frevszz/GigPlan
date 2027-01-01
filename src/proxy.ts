@@ -3,7 +3,6 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { isClerkConfigured } from "@/lib/utils/env";
 
 const isPublicRoute = createRouteMatcher([
-  "/",
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/api/health",
@@ -16,7 +15,7 @@ const protectedMiddleware = clerkMiddleware(async (auth, request) => {
   }
 });
 
-// Bypass Clerk gate automatically when Clerk keys are not configured yet so the local/demo web opens cleanly.
+// Allow local preview without Clerk env vars.
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
   if (!isClerkConfigured()) {
     return NextResponse.next();

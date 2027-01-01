@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Plus, RotateCcw, Settings, Trash2 } from "lucide-react";
+import { ChevronDown, LogOut, Plus, RotateCcw, Settings, Trash2 } from "lucide-react";
+import { SignOutButton } from "@clerk/nextjs";
 import Button from "@/components/ui/button";
 
 export interface NavbarThreadItem {
@@ -52,6 +53,7 @@ export default function Navbar({
 }: NavbarProps) {
   const [profileName, setProfileName] = useState("Rani Prameswari");
   const [modeLabel, setModeLabel] = useState<"local" | "supabase">("local");
+  const [clerkActive, setClerkActive] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -65,6 +67,9 @@ export default function Navbar({
         if (json.data.nama) setProfileName(json.data.nama);
         if (json.meta?.integrations?.storage_mode) {
           setModeLabel(json.meta.integrations.storage_mode);
+        }
+        if (json.meta?.integrations?.clerk === "configured") {
+          setClerkActive(true);
         }
       })
       .catch(() => {});
@@ -158,6 +163,18 @@ export default function Navbar({
             <RotateCcw size={14} aria-hidden="true" />
             {resetting ? "Mereset..." : "Reset Data Demo"}
           </button>
+          {clerkActive && (
+            <SignOutButton redirectUrl="/sign-in">
+              <button
+                type="button"
+                role="menuitem"
+                className="mt-0.5 flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#475569] hover:bg-[#f1f5f9]"
+              >
+                <LogOut size={14} aria-hidden="true" />
+                Keluar
+              </button>
+            </SignOutButton>
+          )}
         </div>
       )}
     </div>

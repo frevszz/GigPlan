@@ -1,5 +1,4 @@
--- Synthetic demo seed data (no real personal data), aligned with Figma & demo scenario.
--- Replace 'user_demo_1' with the actual Clerk user ID, or call POST /api/demo/reset.
+-- Demo seed data. Replace 'user_demo_1' with a Clerk user ID, or call POST /api/demo/reset.
 
 do $$
 declare

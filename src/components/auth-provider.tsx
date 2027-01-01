@@ -6,5 +6,13 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   if (!isClerkConfigured()) {
     return <>{children}</>;
   }
-  return <ClerkProvider>{children}</ClerkProvider>;
+  return (
+    <ClerkProvider
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      afterSignOutUrl="/sign-in"
+    >
+      {children}
+    </ClerkProvider>
+  );
 }

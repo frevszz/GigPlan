@@ -362,8 +362,7 @@ async function runDeterministicPipeline(params: {
   steps.push(sPropJob.step);
   const createdJobAction = sPropJob.result as PendingAction;
 
-  // For brand-new jobs without an existing ID, attach proposed blocks and draft into preview/payload
-  // so one approval creates the job, active calendar blocks, and client draft together.
+  // Bundle proposed blocks and draft into the new-job action so approval applies them together.
   if (!existingJob && (slots.blok_usulan.length > 0 || replyDraft)) {
     createdJobAction.payload = {
       ...createdJobAction.payload,
@@ -558,7 +557,7 @@ export async function runAgent(params: RunAgentParams): Promise<RunAgentOutcome>
             : "Analisis selesai. Tulis detail tambahan jika ingin saya membuat usulan jadwal atau harga.";
       }
     } catch {
-      // Fall back to deterministic pipeline so the app stays usable when Gemini quota is exhausted.
+      // Fallback when Gemini is unavailable or rate-limited.
       engine = "local_deterministic";
       steps = [];
       const fallback = await runDeterministicPipeline({
