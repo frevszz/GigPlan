@@ -49,61 +49,22 @@ type NavbarProps = {
   onDeleteThread?: (threadId: string, title: string) => void;
 };
 
-function getInitials(name: string): string {
+export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "GP";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function MobileBottomNav({ activePage }: { activePage: NavPage }) {
-  const active = activePage === "settings" ? "dashboard" : activePage;
-  return (
-    <nav
-      aria-label="Navigasi seluler"
-      className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#dbe4ef] bg-white px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+22px)]"
-    >
-      {[
-        { label: "Dashboard", href: "/", page: "dashboard", Icon: House },
-        { label: "Papan Job", href: "/jobs", page: "jobs", Icon: BriefcaseBusiness },
-        { label: "Kalender", href: "/calendar", page: "calendar", Icon: CalendarDays },
-        { label: "Ruang Agen", href: "/agent-room", page: "agent-room", Icon: MessageSquareText },
-      ].map(({ label, href, page, Icon }) => (
-        <Link
-          key={page}
-          aria-current={page === active ? "page" : undefined}
-          className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium no-underline ${
-            page === active ? "text-[#3730a3]" : "text-[#475569]"
-          }`}
-          href={href}
-        >
-          <span
-            className={`grid size-9 place-items-center rounded-xl ${
-              page === active ? "bg-[#eef2ff]" : ""
-            }`}
-          >
-            <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-          </span>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-export default function Navbar({
+export function ProfileDropdown({
   variant = "top",
-  activePage = "dashboard",
-  mobileProfile = false,
   mobileDashboardHeader = false,
-  sidebarOpen = true,
-  onCloseSidebar,
-  threads = [],
-  selectedThreadId,
-  onNewChat,
-  onSelectThread,
-  onDeleteThread,
-}: NavbarProps) {
+  onModeChange,
+}: {
+  variant?: "top" | "sidebar";
+  mobileDashboardHeader?: boolean;
+  onModeChange?: (mode: "local" | "supabase") => void;
+}) {
   const [profileName, setProfileName] = useState("Username");
   const [modeLabel, setModeLabel] = useState<"local" | "supabase">("local");
   const [clerkActive, setClerkActive] = useState(false);
@@ -119,7 +80,11 @@ export default function Navbar({
         if (!active || !json?.data) return;
         if (json.data.nama) setProfileName(json.data.nama);
         if (json.meta?.integrations?.storage_mode) {
-          setModeLabel(json.meta.integrations.storage_mode);
+          const mode = json.meta.integrations.storage_mode;
+          if (mode === "local" || mode === "supabase") {
+            setModeLabel(mode);
+            onModeChange?.(mode);
+          }
         }
         if (json.meta?.integrations?.clerk === "configured") {
           setClerkActive(true);
@@ -129,7 +94,7 @@ export default function Navbar({
     return () => {
       active = false;
     };
-  }, []);
+  }, [onModeChange]);
 
   useEffect(() => {
     function handleOutside(event: MouseEvent) {
@@ -156,18 +121,17 @@ export default function Navbar({
   }
 
   const initials = getInitials(profileName);
+  const visibilityClass = mobileDashboardHeader ? "" : "max-[760px]:hidden";
 
-  const profileDropdown = (
-    <div
-      className={`relative ${mobileDashboardHeader ? "" : "max-[760px]:hidden"}`}
-      ref={menuRef}
-    >
+  return (
+    <div className={`relative ${visibilityClass}`} ref={menuRef}>
       <button
         type="button"
         onClick={() => setMenuOpen((o) => !o)}
         className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[#f1f5f9]"
         aria-expanded={menuOpen}
         aria-haspopup="menu"
+        aria-label={`Buka menu profil ${profileName}`}
       >
         <span
           className="grid size-[33px] shrink-0 place-items-center rounded-full border border-[#cbd5e1] bg-[#f1f5f9] text-[11px] font-bold text-[#475569]"
@@ -235,12 +199,63 @@ export default function Navbar({
       )}
     </div>
   );
+}
+
+function MobileBottomNav({ activePage }: { activePage: NavPage }) {
+  const active = activePage === "settings" ? "dashboard" : activePage;
+  return (
+    <nav
+      aria-label="Navigasi seluler"
+      className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#dbe4ef] bg-white px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+22px)]"
+    >
+      {[
+        { label: "Dashboard", href: "/", page: "dashboard", Icon: House },
+        { label: "Papan Job", href: "/jobs", page: "jobs", Icon: BriefcaseBusiness },
+        { label: "Kalender", href: "/calendar", page: "calendar", Icon: CalendarDays },
+        { label: "Ruang Agen", href: "/agent-room", page: "agent-room", Icon: MessageSquareText },
+      ].map(({ label, href, page, Icon }) => (
+        <Link
+          key={page}
+          aria-current={page === active ? "page" : undefined}
+          className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium no-underline ${
+            page === active ? "text-[#3730a3]" : "text-[#475569]"
+          }`}
+          href={href}
+        >
+          <span
+            className={`grid size-9 place-items-center rounded-xl ${
+              page === active ? "bg-[#eef2ff]" : ""
+            }`}
+          >
+            <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+          </span>
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export default function Navbar({
+  variant = "top",
+  activePage = "dashboard",
+  mobileProfile = false,
+  mobileDashboardHeader = false,
+  sidebarOpen = true,
+  onCloseSidebar,
+  threads = [],
+  selectedThreadId,
+  onNewChat,
+  onSelectThread,
+  onDeleteThread,
+}: NavbarProps) {
+  const [modeLabel, setModeLabel] = useState<"local" | "supabase">("local");
 
   if (variant === "sidebar") {
     return (
       <>
         <aside
-          className={`agent-room-sidebar flex h-screen shrink-0 flex-col overflow-hidden border-r border-[#dbe4ef] bg-white transition-[width,transform] duration-300 ease-in-out motion-reduce:transition-none max-[760px]:fixed max-[760px]:inset-y-0 max-[760px]:left-0 max-[760px]:z-40 max-[760px]:h-[100dvh] max-[760px]:w-[min(356px,82vw)] max-[760px]:rounded-r-[24px] max-[760px]:border-r-0 max-[760px]:shadow-xl ${
+          className={`agent-room-sidebar flex h-screen shrink-0 flex-col overflow-hidden border-r border-[#dbe4ef] bg-white transition-[width,transform,translate] duration-300 ease-in-out motion-reduce:transition-none max-[760px]:fixed max-[760px]:inset-y-0 max-[760px]:left-0 max-[760px]:z-40 max-[760px]:h-[100dvh] max-[760px]:w-[min(356px,82vw)] max-[760px]:rounded-r-[24px] max-[760px]:border-r-0 max-[760px]:shadow-xl ${
             sidebarOpen
               ? "w-[280px] translate-x-0"
               : "w-0 -translate-x-full max-[760px]:-translate-x-full"
@@ -249,7 +264,7 @@ export default function Navbar({
           inert={!sidebarOpen}
           aria-label="Menu Ruang Agen"
         >
-        <div className="hidden items-center justify-between px-[18px] pt-6 max-[760px]:flex">
+        <div className="hidden items-center justify-between px-[18px] pt-6 max-[760px]:flex max-[760px]:pt-0">
           <h2 className="m-0 text-[22px] font-bold tracking-[-0.5px]">Ruang Agen</h2>
           <button
             type="button"
@@ -359,7 +374,11 @@ export default function Navbar({
         </section>
 
         <div className="border-t border-[#dbe4ef] px-3 pt-[10px] pb-4">
-          {profileDropdown}
+          <ProfileDropdown
+            variant={variant}
+            mobileDashboardHeader
+            onModeChange={setModeLabel}
+          />
         </div>
         </aside>
         {sidebarOpen && (
@@ -425,7 +444,11 @@ export default function Navbar({
               {modeLabel === "supabase" ? "Terhubung" : "Data dummy"}
             </span>
           )}
-          {profileDropdown}
+          <ProfileDropdown
+            variant={variant}
+            mobileDashboardHeader={mobileDashboardHeader}
+            onModeChange={setModeLabel}
+          />
         </div>
       </div>
     </header>

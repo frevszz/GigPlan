@@ -49,6 +49,10 @@ nav[aria-label="Navigasi utama"] a[aria-current="page"]::after {
     display: grid;
   }
 
+  .agent-room-composer {
+    background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+  }
+
   .mobile-dashboard-hero {
     position: relative;
     overflow: hidden;
@@ -135,7 +139,7 @@ nav[aria-label="Navigasi utama"] a[aria-current="page"]::after {
   }
 
   .agent-room-sidebar {
-    padding-top: 60px;
+    padding-top: 40px;
   }
 }
 
