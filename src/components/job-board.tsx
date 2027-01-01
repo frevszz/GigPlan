@@ -117,7 +117,13 @@ export default function JobBoard() {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (addingJob && !dialog.open) dialog.showModal();
+    if (addingJob && !dialog.open) {
+      if (window.matchMedia("(max-width: 760px)").matches) {
+        dialog.setAttribute("open", "");
+      } else {
+        dialog.showModal();
+      }
+    }
     if (!addingJob && dialog.open) dialog.close();
   }, [addingJob]);
 
@@ -195,7 +201,7 @@ export default function JobBoard() {
   }
 
   return (
-    <main className="mx-auto w-[calc(100%-48px)] max-w-[1152px] pt-8 pb-10 max-[760px]:w-[calc(100%-32px)]">
+    <main className="mobile-app-main mx-auto w-[calc(100%-48px)] max-w-[1152px] pt-8 pb-10 max-[760px]:w-[calc(100%-40px)] max-[760px]:pt-3 max-[760px]:pb-28">
       <div className="flex items-center justify-between gap-6 max-[600px]:items-start">
         <div>
           <h1 className="m-0 text-[30px] leading-tight font-bold tracking-[-1px]">
@@ -225,10 +231,14 @@ export default function JobBoard() {
       )}
 
       <dialog
-        className="fixed inset-0 m-auto max-h-[calc(100vh-32px)] w-[calc(100%-32px)] max-w-[746px] overflow-y-auto rounded-2xl border border-[#dbe4ef] bg-white p-0 shadow-2xl backdrop:bg-[#0f172a]/50"
+        aria-modal="true"
+        className="mobile-job-dialog fixed inset-0 m-auto max-h-[calc(100vh-32px)] w-[calc(100%-32px)] max-w-[746px] overflow-y-auto rounded-2xl border border-[#dbe4ef] bg-white p-0 shadow-2xl backdrop:bg-[#0f172a]/50"
         onCancel={(event) => {
           event.preventDefault();
           closeForm();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") closeForm();
         }}
         onClick={(event) => {
           if (event.target === dialogRef.current) closeForm();
@@ -236,20 +246,27 @@ export default function JobBoard() {
         ref={dialogRef}
       >
         <form
-          className="p-8 max-[600px]:p-5"
+          className="p-8 max-[600px]:p-5 max-[760px]:pt-[72px]"
           onSubmit={handleAddJob}
           aria-labelledby="add-job-title"
         >
+          <Link
+            href="/jobs"
+            className="mb-4 hidden text-[13px] font-semibold text-[#3730a3] no-underline max-[760px]:inline-block"
+            onClick={closeForm}
+          >
+            ‹ Kembali
+          </Link>
           <div className="flex items-center justify-between gap-4">
             <h2
-              className="m-0 text-[22px] font-bold tracking-[-0.4px] text-[#0f172a]"
+              className="m-0 text-[22px] font-bold tracking-[-0.4px] text-[#0f172a] max-[760px]:text-[32px]"
               id="add-job-title"
             >
               Tambah job baru
             </h2>
             <Button
               aria-label="Tutup form"
-              className="h-11 gap-2 rounded-lg px-3 text-sm"
+              className="h-11 gap-2 rounded-lg px-3 text-sm max-[760px]:hidden"
               onClick={closeForm}
               variant="outline"
             >
@@ -258,7 +275,10 @@ export default function JobBoard() {
             </Button>
           </div>
 
-          <p className="mt-3 mb-5 text-sm leading-[1.6] text-[#64748b]">
+          <p className="mt-2 mb-5 hidden text-[14px] leading-5 text-[#475569] max-[760px]:block">
+            Job baru masuk ke tampilan “Sedang dikerjakan”. Jika kamu centang blok kerja, jadwalnya langsung masuk ke Kalender.
+          </p>
+          <p className="mt-3 mb-5 text-sm leading-[1.6] text-[#64748b] max-[760px]:hidden">
             Job disimpan langsung ke backend. Jika opsi kalender dicentang,
             sistem otomatis mencari slot kosong yang bebas jadwal kuliah dan
             masa ujian.
@@ -354,9 +374,9 @@ export default function JobBoard() {
             Otomatis jadwalkan blok kerja kosong ke Kalender
           </label>
 
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap gap-3 max-[760px]:flex-col">
             <Button
-              className="h-[48px] rounded-lg px-[18px] text-sm"
+              className="h-[48px] rounded-lg px-[18px] text-sm max-[760px]:w-full"
               disabled={submitting}
               type="submit"
               variant="primary"
@@ -364,7 +384,7 @@ export default function JobBoard() {
               {submitting ? "Menyimpan..." : "Simpan job"}
             </Button>
             <Button
-              className="h-[48px] rounded-lg px-[18px] text-sm"
+              className="h-[48px] rounded-lg px-[18px] text-sm max-[760px]:w-full"
               onClick={closeForm}
               variant="outline"
             >
@@ -374,9 +394,9 @@ export default function JobBoard() {
         </form>
       </dialog>
 
-      <div className="mt-6 inline-flex">
+      <div className="mt-6 inline-flex max-[760px]:flex max-[760px]:w-full">
         <Button
-          className="rounded-l-lg px-[15px] py-[11px] text-sm"
+          className="rounded-l-lg px-[15px] py-[11px] text-sm max-[760px]:flex-1"
           onClick={() => setFilter("active")}
           variant={filter === "active" ? "tab-active" : "tab"}
           aria-pressed={filter === "active"}
@@ -384,7 +404,7 @@ export default function JobBoard() {
           Sedang dikerjakan {activeJobs.length}
         </Button>
         <Button
-          className="-ml-px rounded-r-lg px-[15px] py-[11px] text-sm"
+          className="-ml-px rounded-r-lg px-[15px] py-[11px] text-sm max-[760px]:flex-1"
           onClick={() => setFilter("completed")}
           variant={filter === "completed" ? "tab-active" : "tab"}
           aria-pressed={filter === "completed"}
@@ -406,7 +426,7 @@ export default function JobBoard() {
             const isInProgress = job.status === "dikerjakan";
             return (
               <article
-                className="flex min-h-[250px] flex-col rounded-xl border border-[#dbe4ef] bg-white px-[18px] pt-4 pb-[18px]"
+                className="flex min-h-[250px] flex-col rounded-xl border border-[#dbe4ef] bg-white px-[18px] pt-4 pb-[18px] max-[760px]:min-h-0 max-[760px]:px-[15px] max-[760px]:py-[14px]"
                 key={job.id}
               >
                 <div className="flex items-start justify-between gap-4">
@@ -420,13 +440,14 @@ export default function JobBoard() {
                     </h2>
                   </div>
                   <span
-                    className={`shrink-0 rounded px-[10px] py-[6px] text-xs font-bold text-white shadow-[2px_3px_0_#111827] ${
+                    className={`mobile-job-status shrink-0 rounded px-[10px] py-[6px] text-xs font-bold text-white shadow-[2px_3px_0_#111827] ${
                       isDone
                         ? "bg-[#15803d] shadow-[2px_3px_0_#14532d]"
                         : isInProgress
                           ? "bg-[#1d4ed8] shadow-[2px_3px_0_#1e3a8a]"
                           : "bg-[#374151]"
                     }`}
+                    data-status={job.status}
                   >
                     {isDone
                       ? "Selesai"

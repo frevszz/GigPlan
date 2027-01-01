@@ -135,7 +135,7 @@ export default function JobDetail({ jobId }: { jobId: string }) {
 
   if (loading) {
     return (
-      <main className="mx-auto w-[calc(100%-48px)] max-w-[1000px] py-8">
+      <main className="mobile-app-main mx-auto w-[calc(100%-40px)] max-w-[1000px] py-8 pb-28">
         <p className="text-sm text-[#64748b]">Memuat detail pekerjaan...</p>
       </main>
     );
@@ -143,7 +143,7 @@ export default function JobDetail({ jobId }: { jobId: string }) {
 
   if (error || !data) {
     return (
-      <main className="mx-auto w-[calc(100%-48px)] max-w-[1000px] py-8">
+      <main className="mobile-app-main mx-auto w-[calc(100%-40px)] max-w-[1000px] py-8 pb-28">
         <div className="rounded-xl border border-[#fecaca] bg-[#fef2f2] p-5 text-sm text-[#b91c1c]">
           {error ?? "Job tidak ditemukan."}
         </div>
@@ -160,7 +160,7 @@ export default function JobDetail({ jobId }: { jobId: string }) {
   const { job, job_blocks, client_drafts } = data;
 
   return (
-    <main className="mx-auto w-[calc(100%-48px)] max-w-[1000px] pt-8 pb-12 max-[760px]:w-[calc(100%-32px)]">
+    <main className="mobile-app-main mx-auto w-[calc(100%-48px)] max-w-[1000px] pt-8 pb-12 max-[760px]:w-[calc(100%-40px)] max-[760px]:pt-3 max-[760px]:pb-28">
       <Link
         href="/jobs"
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] no-underline hover:text-[#0f172a]"
@@ -168,14 +168,14 @@ export default function JobDetail({ jobId }: { jobId: string }) {
         <ArrowLeft size={14} /> Kembali ke Papan Job
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4 max-[760px]:mt-5">
         <div>
-          <p className="m-0 text-xs font-semibold text-[#475569]">{job.klien}</p>
-          <h1 className="mt-1 mb-0 text-[28px] leading-tight font-bold tracking-[-0.8px] text-[#0f172a]">
+          <p className="m-0 text-xs font-semibold text-[#475569] max-[760px]:hidden">{job.klien}</p>
+          <h1 className="mt-1 mb-0 text-[28px] leading-tight font-bold tracking-[-0.8px] text-[#0f172a] max-[760px]:mt-0 max-[760px]:text-[34px]">
             {job.judul}
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-[760px]:hidden">
           <Button
             className="h-10 gap-1.5 rounded-lg px-3.5 text-xs"
             variant="outline"
@@ -193,6 +193,27 @@ export default function JobDetail({ jobId }: { jobId: string }) {
           </Link>
         </div>
       </div>
+
+      <section className="mt-4 hidden rounded-2xl border border-[#dbe4ef] bg-white px-4 py-3 max-[760px]:block">
+        <dl className="m-0 flex flex-col gap-2 text-[13px]">
+          <div className="flex justify-between gap-3">
+            <dt className="text-[#475569]">Klien</dt>
+            <dd className="m-0 font-semibold">{job.klien}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-[#475569]">Status</dt>
+            <dd className="m-0 font-semibold">{job.status}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-[#475569]">Deadline klien</dt>
+            <dd className="m-0 font-semibold">{formatDateId(job.deadline_klien)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-[#475569]">Deadline disepakati</dt>
+            <dd className="m-0 font-semibold">{formatDateId(job.deadline_disepakati)}</dd>
+          </div>
+        </dl>
+      </section>
 
       <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-[1.4fr_1fr]">
         <section className="flex flex-col gap-5">

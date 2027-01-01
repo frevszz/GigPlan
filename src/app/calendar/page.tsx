@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function CalendarPage() {
   return (
     <>
-      <Navbar activePage="calendar" />
+      <Navbar activePage="calendar" mobileProfile={false} />
       <div className="relative isolate min-h-[calc(100vh-65px)] overflow-hidden">
         <CloudBackground />
         <CalendarView />

@@ -4,3 +4,163 @@
   --font-sans: var(--font-satoshi);
   --font-mono: var(--font-satoshi);
 }
+
+nav[aria-label="Navigasi utama"] a {
+  position: relative;
+  background-color: transparent;
+}
+
+nav[aria-label="Navigasi utama"] a:hover,
+nav[aria-label="Navigasi utama"] a[aria-current="page"] {
+  background-color: transparent;
+}
+
+nav[aria-label="Navigasi utama"] a::after {
+  position: absolute;
+  right: 0.625rem;
+  bottom: 0.25rem;
+  left: 0.625rem;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: #4f46e5;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease;
+}
+
+nav[aria-label="Navigasi utama"] a:hover::after,
+nav[aria-label="Navigasi utama"] a[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  nav[aria-label="Navigasi utama"] a::after {
+    transition: none;
+  }
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .mobile-bottom-nav {
+    display: grid;
+  }
+
+  .mobile-dashboard-hero {
+    position: relative;
+    overflow: hidden;
+    min-height: 128px;
+    margin-bottom: 16px;
+    border-radius: 20px;
+    background: #e5f1ff;
+    padding: 18px 19px;
+  }
+
+  #dashboard > div.grid {
+    gap: 14px;
+  }
+
+  #dashboard section {
+    border-radius: 18px;
+  }
+
+  .mobile-app-main input:not([type="checkbox"]),
+  .mobile-app-main select,
+  .mobile-app-main textarea,
+  .mobile-job-dialog input:not([type="checkbox"]),
+  .mobile-job-dialog textarea {
+    border-color: #dbe4ef;
+    border-radius: 11px;
+    background-color: #f3f6fb;
+  }
+
+  .mobile-app-main input:not([type="checkbox"]),
+  .mobile-app-main select,
+  .mobile-job-dialog input:not([type="checkbox"]) {
+    min-height: 46px;
+  }
+
+  .mobile-app-main input:focus,
+  .mobile-app-main select:focus,
+  .mobile-app-main textarea:focus,
+  .mobile-job-dialog input:focus,
+  .mobile-job-dialog textarea:focus {
+    border-color: #4f46e5;
+    outline: 2px solid #c7d2fe;
+    outline-offset: 1px;
+  }
+
+  .mobile-job-dialog[open] {
+    position: fixed;
+    inset: 0 0 84px;
+    width: 100%;
+    height: calc(100dvh - 84px);
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    z-index: 20;
+  }
+
+  .mobile-job-dialog form {
+    min-height: 100%;
+    padding: 72px 20px 24px;
+  }
+
+  .mobile-job-status {
+    border-radius: 7px;
+    background: #f1f5f9;
+    padding: 5px 9px;
+    color: #475569;
+    font-size: 11px;
+    box-shadow: none;
+  }
+
+  .mobile-job-status[data-status="dikerjakan"] {
+    background: #eef2ff;
+    color: #3730a3;
+  }
+
+  .mobile-job-status[data-status="selesai"] {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .mobile-auth-aside {
+    padding-top: 78px;
+  }
+
+  .agent-room-sidebar {
+    padding-top: 60px;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .mobile-profile-header {
+    position: relative;
+    height: 88px;
+    padding-top: 24px;
+    background: transparent;
+  }
+
+  .mobile-hidden-header {
+    height: 40px;
+    visibility: hidden;
+  }
+
+  .mobile-profile-header > div {
+    height: 60px;
+  }
+
+  .mobile-hidden-header > div {
+    height: 40px;
+  }
+
+  .mobile-profile-header > div > div:last-child {
+    gap: 8px;
+  }
+}

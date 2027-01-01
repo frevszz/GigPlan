@@ -16,7 +16,7 @@ export default async function JobDetailPage({
   const { id } = await params;
   return (
     <>
-      <Navbar activePage="jobs" />
+      <Navbar activePage="jobs" mobileProfile={false} />
       <div className="relative isolate min-h-[calc(100vh-65px)] overflow-hidden">
         <CloudBackground />
         <JobDetail jobId={id} />

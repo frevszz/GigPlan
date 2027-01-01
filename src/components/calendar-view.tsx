@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
+  ChevronDown,
   ChevronRight,
   Download,
   Plus,
+  X,
 } from "lucide-react";
 import type { CalendarEventItem } from "@/types";
 import Button from "@/components/ui/button";
@@ -16,6 +19,7 @@ type ViewMode = "week" | "month" | "agenda";
 
 const HOURS = Array.from({ length: 14 }, (_, i) => i + 7); // 07:00..20:00
 const DAY_SHORT = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 function toYmdWib(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -85,6 +89,10 @@ function formatRangeHeading(fromYmd: string, toYmd: string): string {
 export default function CalendarView() {
   const [view, setView] = useState<ViewMode>("week");
   const [anchorYmd, setAnchorYmd] = useState<string>(() => toYmdWib(new Date()));
+  const [selectedDayYmd, setSelectedDayYmd] = useState<string>(() => toYmdWib(new Date()));
+  const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => Number(toYmdWib(new Date()).slice(0, 4)));
+  const [pickerMonth, setPickerMonth] = useState(() => Number(toYmdWib(new Date()).slice(5, 7)) - 1);
   const [events, setEvents] = useState<CalendarEventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -152,23 +160,25 @@ export default function CalendarView() {
   const todayYmd = toYmdWib(new Date());
 
   function stepRange(direction: -1 | 1) {
-    setAnchorYmd((curr) => addDays(curr, view === "month" ? direction * 28 : direction * 7));
+    const delta = view === "month" ? direction * 28 : direction * 7;
+    setAnchorYmd((curr) => addDays(curr, delta));
+    setSelectedDayYmd((curr) => addDays(curr, delta));
   }
 
   return (
-    <main className="mx-auto w-[calc(100%-48px)] max-w-[1152px] pt-8 pb-10 max-[760px]:w-[calc(100%-32px)]">
+    <main className="mobile-app-main mx-auto w-[calc(100%-48px)] max-w-[1152px] pt-8 pb-10 max-[760px]:w-[calc(100%-40px)] max-[760px]:pt-3 max-[760px]:pb-28">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="m-0 text-[30px] leading-tight font-bold tracking-[-1px]">
+          <h1 className="m-0 text-[30px] leading-tight font-bold tracking-[-1px] max-[760px]:text-[34px]">
             Kalender
           </h1>
-          <p className="mt-[7px] mb-0 text-sm text-[#475569]">
+          <p className="mt-[7px] mb-0 text-sm text-[#475569] max-[760px]:hidden">
             Zona waktu Asia/Jakarta (WIB). Blok usulan agen tampil bergaris
             putus-putus sampai kamu menyetujuinya.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-[760px]:hidden">
           <Link
             href="/settings"
             className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#64748b] bg-white px-3 text-xs font-semibold text-[#0f172a] no-underline hover:bg-[#f8fafc]"
@@ -186,7 +196,222 @@ export default function CalendarView() {
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-4 hidden max-[760px]:block">
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#eef2ff] px-4 text-sm font-bold text-[#3730a3]"
+            onClick={() => {
+              const [year, month] = selectedDayYmd.split("-").map(Number);
+              setPickerYear(year);
+              setPickerMonth(month - 1);
+              setPeriodPickerOpen(true);
+            }}
+            aria-haspopup="dialog"
+          >
+            {MONTHS[Number(selectedDayYmd.slice(5, 7)) - 1]} {selectedDayYmd.slice(0, 4)}
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          <div className="flex gap-2">
+            <Link
+              href="/settings#classes"
+              className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-[#eef2ff] px-3 text-[11px] font-semibold text-[#3730a3] no-underline"
+            >
+              <CalendarIcon size={14} aria-hidden="true" /> Jadwal kuliah
+            </Link>
+            <Link
+              href="/settings#blocked"
+              className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-[#eef2ff] px-3 text-[11px] font-semibold text-[#3730a3] no-underline"
+            >
+              <CalendarIcon size={14} aria-hidden="true" /> Blok ujian
+            </Link>
+          </div>
+        </div>
+        <div className="mt-5 flex items-center justify-between">
+          <h2 className="m-0 text-[13px] font-bold">Pilih tanggal</h2>
+          <button
+            type="button"
+            className="text-[12px] font-semibold text-[#3730a3]"
+            onClick={() => setPeriodPickerOpen(true)}
+          >
+            Semua tanggal&nbsp; ›
+          </button>
+        </div>
+        <div className="mt-3 grid grid-cols-7 gap-1.5">
+          {weekDays.map((ymd, index) => {
+            const selected = ymd === selectedDayYmd;
+            const isExamDay = allDayBanners.some((event) => {
+              const start = String(event.meta?.tanggal_mulai ?? event.mulai.slice(0, 10));
+              const end = String(event.meta?.tanggal_selesai ?? event.selesai.slice(0, 10));
+              return ymd >= start && ymd <= end;
+            });
+            return (
+              <button
+                type="button"
+                key={ymd}
+                onClick={() => setSelectedDayYmd(ymd)}
+                aria-pressed={selected}
+                className={`flex h-[60px] flex-col items-center justify-center rounded-full text-center ${
+                  selected
+                    ? "bg-[#4f46e5] text-white"
+                    : isExamDay
+                      ? "bg-[#fce7eb] text-[#9f1239]"
+                      : "bg-[#f1f5f9] text-[#0f172a]"
+                }`}
+              >
+                <span className="text-[10px]">{DAY_SHORT[index]}</span>
+                <span className="text-[18px] font-bold leading-6">{Number(ymd.slice(8, 10))}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <h2 className="m-0 text-[24px] font-bold tracking-[-0.5px]">
+            {new Intl.DateTimeFormat("id-ID", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              timeZone: "UTC",
+            }).format(new Date(`${selectedDayYmd}T12:00:00Z`))}
+          </h2>
+          <span className="rounded-lg bg-[#f1f5f9] px-2 py-1 text-[11px] font-bold text-[#475569]">WIB</span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2 text-[10px] font-semibold">
+          {[
+            ["Kuliah", "bg-[#e0f2fe] text-[#075985]"],
+            ["Ujian", "bg-[#fce7eb] text-[#9f1239]"],
+            ["Job aktif", "bg-[#dcfce7] text-[#166534]"],
+            ["Usulan agen", "bg-[#ede9fe] text-[#5b21b6]"],
+          ].map(([label, color]) => (
+            <span className={`rounded-full px-2.5 py-1 ${color}`} key={label}>{label}</span>
+          ))}
+        </div>
+        <div className="mt-4 grid grid-cols-[48px_1fr]">
+          <div className="flex flex-col">
+            {HOURS.filter((hour) => hour <= 18).map((hour) => (
+              <span className="h-[43px] border-t border-[#dbe4ef] pt-1 text-[11px] text-[#64748b]" key={hour}>
+                {String(hour).padStart(2, "0")}.00
+              </span>
+            ))}
+          </div>
+          <div className="relative h-[516px] border-l border-[#dbe4ef]">
+            {HOURS.filter((hour) => hour <= 18).map((hour) => (
+              <div className="h-[43px] border-t border-[#dbe4ef]" key={hour} />
+            ))}
+            {timedEvents
+              .filter((event) => toYmdWib(new Date(event.mulai)) === selectedDayYmd)
+              .map((event) => {
+                const start = Math.max(7, getWibHoursFloat(event.mulai));
+                const end = Math.min(19, getWibHoursFloat(event.selesai));
+                const style =
+                  event.jenis === "kuliah"
+                    ? "border-[#bae6fd] bg-[#e0f2fe] text-[#0c4a6e]"
+                    : event.jenis === "job"
+                      ? "border-[#bbf7d0] bg-[#dcfce7] text-[#14532d]"
+                      : "border-dashed border-[#a78bfa] bg-[#ede9fe] text-[#4c1d95]";
+                return (
+                  <div
+                    className={`absolute inset-x-2 overflow-hidden rounded-2xl border px-3 py-2 ${style}`}
+                    key={event.id}
+                    style={{
+                      top: `${(start - 7) * 43 + 4}px`,
+                      height: `${Math.max(42, (end - start) * 43 - 3)}px`,
+                    }}
+                  >
+                    <p className="m-0 text-[11px] font-semibold">{formatHm(event.mulai)}–{formatHm(event.selesai)}</p>
+                    <p className="mt-1 mb-0 truncate text-[14px] font-bold">{event.judul}</p>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      </div>
+
+      {periodPickerOpen && typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a]/30 p-5"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setPeriodPickerOpen(false);
+            }}
+          >
+            <section
+              aria-labelledby="calendar-period-title"
+              aria-modal="true"
+              className="max-h-[calc(100dvh-32px)] w-full max-w-[408px] overflow-y-auto rounded-[24px] bg-white p-5 shadow-2xl"
+              role="dialog"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="m-0 text-[24px] font-bold" id="calendar-period-title">Pilih periode</h2>
+                <button
+                  type="button"
+                  className="grid size-11 place-items-center rounded-full bg-[#f1f5f9] text-[#3730a3]"
+                  aria-label="Tutup pemilih periode"
+                  onClick={() => setPeriodPickerOpen(false)}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+              <p className="mt-3 mb-2 text-[13px] font-semibold">Tahun</p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[pickerYear - 1, pickerYear, pickerYear + 1].map((year) => (
+                  <button
+                    type="button"
+                    className={`h-10 rounded-xl text-sm font-semibold ${year === pickerYear ? "bg-[#eef2ff] text-[#3730a3]" : "bg-[#f1f5f9] text-[#3730a3]"}`}
+                    key={year}
+                    onClick={() => setPickerYear(year)}
+                    aria-pressed={year === pickerYear}
+                  >
+                    {year}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 mb-2 text-[13px] font-semibold">Bulan</p>
+              <div className="grid grid-cols-4 gap-1.5">
+                {MONTHS.map((month, index) => (
+                  <button
+                    type="button"
+                    className={`h-10 rounded-xl text-sm font-semibold ${index === pickerMonth ? "bg-[#eef2ff] text-[#3730a3]" : "bg-[#f1f5f9] text-[#3730a3]"}`}
+                    key={month}
+                    onClick={() => setPickerMonth(index)}
+                    aria-pressed={index === pickerMonth}
+                  >
+                    {month.slice(0, 3)}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 mb-0 text-[13px] font-semibold">Tanggal</p>
+              <p className="mt-0.5 mb-2 text-xs text-[#64748b]">Ketuk tanggal untuk menampilkan agendanya.</p>
+              <div className="grid grid-cols-7 gap-1.5">
+                {Array.from(
+                  { length: new Date(pickerYear, pickerMonth + 1, 0).getDate() },
+                  (_, index) => index + 1,
+                ).map((day) => {
+                  const ymd = `${pickerYear}-${String(pickerMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                  const selected = ymd === selectedDayYmd;
+                  return (
+                    <button
+                      type="button"
+                      className={`h-10 rounded-xl text-sm font-semibold ${selected ? "bg-[#4f46e5] text-white" : "bg-[#f1f5f9] text-[#3730a3]"}`}
+                      key={day}
+                      onClick={() => {
+                        setSelectedDayYmd(ymd);
+                        setAnchorYmd(ymd);
+                        setPeriodPickerOpen(false);
+                      }}
+                      aria-pressed={selected}
+                    >
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </div>,
+          document.body,
+        )}
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 max-[760px]:hidden">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex">
             <Button
@@ -246,7 +471,7 @@ export default function CalendarView() {
         </p>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-[#475569]">
+      <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-[#475569] max-[760px]:hidden">
         {(
           [
             ["kuliah", "Kuliah", "border-[#cbd5e1] bg-[#f1f5f9]"],
@@ -277,11 +502,11 @@ export default function CalendarView() {
       )}
 
       {loading ? (
-        <div className="mt-5 rounded-xl border border-[#dbe4ef] bg-white p-8 text-sm text-[#64748b]">
+        <div className="mt-5 rounded-xl border border-[#dbe4ef] bg-white p-8 text-sm text-[#64748b] max-[760px]:hidden">
           Memuat kalender...
         </div>
       ) : view === "week" ? (
-        <div className="mt-5 overflow-x-auto rounded-xl border border-[#dbe4ef] bg-white">
+        <div className="mt-5 overflow-x-auto rounded-xl border border-[#dbe4ef] bg-white max-[760px]:hidden">
           <div className="min-w-[820px]">
             <div className="grid grid-cols-[72px_repeat(7,1fr)] border-b border-[#dbe4ef]">
               <div className="p-3 text-[11px] font-semibold text-[#64748b]" />
@@ -424,7 +649,7 @@ export default function CalendarView() {
           </div>
         </div>
       ) : view === "month" ? (
-        <div className="mt-5 grid grid-cols-7 overflow-hidden rounded-xl border border-[#dbe4ef] bg-white">
+        <div className="mt-5 grid grid-cols-7 overflow-hidden rounded-xl border border-[#dbe4ef] bg-white max-[760px]:hidden">
           {DAY_SHORT.map((d) => (
             <div
               key={d}
@@ -484,7 +709,7 @@ export default function CalendarView() {
           )}
         </div>
       ) : (
-        <div className="mt-5 flex flex-col gap-2 rounded-xl border border-[#dbe4ef] bg-white p-5">
+        <div className="mt-5 flex flex-col gap-2 rounded-xl border border-[#dbe4ef] bg-white p-5 max-[760px]:hidden">
           {visibleEvents.length === 0 ? (
             <p className="m-0 text-sm text-[#64748b]">
               Tidak ada agenda pada rentang tanggal ini.

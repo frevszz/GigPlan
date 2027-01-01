@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, LogOut, Plus, RotateCcw, Settings, Trash2 } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  CalendarDays,
+  ChevronDown,
+  House,
+  LogOut,
+  MessageSquareText,
+  Plus,
+  RotateCcw,
+  Settings,
+  Trash2,
+  X,
+} from "lucide-react";
 import { SignOutButton } from "@clerk/nextjs";
 import Button from "@/components/ui/button";
 
@@ -26,7 +38,10 @@ type NavPage = "dashboard" | "jobs" | "calendar" | "agent-room" | "settings";
 type NavbarProps = {
   variant?: "top" | "sidebar";
   activePage?: NavPage;
+  mobileProfile?: boolean;
+  mobileDashboardHeader?: boolean;
   sidebarOpen?: boolean;
+  onCloseSidebar?: () => void;
   threads?: NavbarThreadItem[];
   selectedThreadId?: string | null;
   onNewChat?: () => void;
@@ -41,17 +56,55 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+function MobileBottomNav({ activePage }: { activePage: NavPage }) {
+  const active = activePage === "settings" ? "dashboard" : activePage;
+  return (
+    <nav
+      aria-label="Navigasi seluler"
+      className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#dbe4ef] bg-white px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+22px)]"
+    >
+      {[
+        { label: "Dashboard", href: "/", page: "dashboard", Icon: House },
+        { label: "Papan Job", href: "/jobs", page: "jobs", Icon: BriefcaseBusiness },
+        { label: "Kalender", href: "/calendar", page: "calendar", Icon: CalendarDays },
+        { label: "Ruang Agen", href: "/agent-room", page: "agent-room", Icon: MessageSquareText },
+      ].map(({ label, href, page, Icon }) => (
+        <Link
+          key={page}
+          aria-current={page === active ? "page" : undefined}
+          className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium no-underline ${
+            page === active ? "text-[#3730a3]" : "text-[#475569]"
+          }`}
+          href={href}
+        >
+          <span
+            className={`grid size-9 place-items-center rounded-xl ${
+              page === active ? "bg-[#eef2ff]" : ""
+            }`}
+          >
+            <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+          </span>
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export default function Navbar({
   variant = "top",
   activePage = "dashboard",
+  mobileProfile = false,
+  mobileDashboardHeader = false,
   sidebarOpen = true,
+  onCloseSidebar,
   threads = [],
   selectedThreadId,
   onNewChat,
   onSelectThread,
   onDeleteThread,
 }: NavbarProps) {
-  const [profileName, setProfileName] = useState("Rani Prameswari");
+  const [profileName, setProfileName] = useState("Username");
   const [modeLabel, setModeLabel] = useState<"local" | "supabase">("local");
   const [clerkActive, setClerkActive] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -105,7 +158,10 @@ export default function Navbar({
   const initials = getInitials(profileName);
 
   const profileDropdown = (
-    <div className="relative" ref={menuRef}>
+    <div
+      className={`relative ${mobileDashboardHeader ? "" : "max-[760px]:hidden"}`}
+      ref={menuRef}
+    >
       <button
         type="button"
         onClick={() => setMenuOpen((o) => !o)}
@@ -119,11 +175,11 @@ export default function Navbar({
         >
           {initials}
         </span>
-        <span className="text-[13px] font-semibold text-[#0f172a] max-[760px]:hidden">
+        <span className={`text-[13px] font-semibold text-[#0f172a] ${variant === "sidebar" ? "" : "max-[760px]:hidden"}`}>
           {profileName}
         </span>
         <ChevronDown
-          className="text-[#475569] max-[760px]:hidden"
+          className={`text-[#475569] ${variant === "sidebar" ? "" : "max-[760px]:hidden"}`}
           size={15}
           aria-hidden="true"
         />
@@ -182,18 +238,31 @@ export default function Navbar({
 
   if (variant === "sidebar") {
     return (
-      <aside
-        className={`flex h-screen shrink-0 flex-col overflow-hidden border-r border-[#dbe4ef] bg-white transition-[width,transform] duration-300 ease-in-out motion-reduce:transition-none max-[760px]:absolute max-[760px]:inset-y-0 max-[760px]:left-0 max-[760px]:z-30 max-[760px]:w-[280px] max-[760px]:shadow-xl ${
-          sidebarOpen
-            ? "w-[280px] translate-x-0"
-            : "w-0 -translate-x-full max-[760px]:-translate-x-full"
-        }`}
-        aria-hidden={!sidebarOpen}
-        inert={!sidebarOpen}
-      >
-        <div className="px-3 pt-[13px]">
+      <>
+        <aside
+          className={`agent-room-sidebar flex h-screen shrink-0 flex-col overflow-hidden border-r border-[#dbe4ef] bg-white transition-[width,transform] duration-300 ease-in-out motion-reduce:transition-none max-[760px]:fixed max-[760px]:inset-y-0 max-[760px]:left-0 max-[760px]:z-40 max-[760px]:h-[100dvh] max-[760px]:w-[min(356px,82vw)] max-[760px]:rounded-r-[24px] max-[760px]:border-r-0 max-[760px]:shadow-xl ${
+            sidebarOpen
+              ? "w-[280px] translate-x-0"
+              : "w-0 -translate-x-full max-[760px]:-translate-x-full"
+          }`}
+          aria-hidden={!sidebarOpen}
+          inert={!sidebarOpen}
+          aria-label="Menu Ruang Agen"
+        >
+        <div className="hidden items-center justify-between px-[18px] pt-6 max-[760px]:flex">
+          <h2 className="m-0 text-[22px] font-bold tracking-[-0.5px]">Ruang Agen</h2>
+          <button
+            type="button"
+            className="grid size-11 place-items-center rounded-full border border-[#dbe4ef] bg-white text-[#3730a3]"
+            aria-label="Tutup menu Ruang Agen"
+            onClick={onCloseSidebar}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="px-3 pt-[13px] max-[760px]:pt-3">
           <Link
-            className="inline-block text-[20px] font-extrabold tracking-[-1.2px] text-[#0f172a] no-underline"
+            className="inline-block text-[20px] font-extrabold tracking-[-1.2px] text-[#0f172a] no-underline max-[760px]:hidden"
             href="/"
             aria-label="GigPlan beranda"
           >
@@ -201,7 +270,12 @@ export default function Navbar({
           </Link>
           <Button
             className="mt-[9px] h-11 w-full gap-2 rounded-lg text-sm"
-            onClick={onNewChat}
+            onClick={() => {
+              onNewChat?.();
+              if (window.matchMedia("(max-width: 760px)").matches) {
+                onCloseSidebar?.();
+              }
+            }}
             variant="outline"
           >
             <Plus size={17} aria-hidden="true" />
@@ -209,8 +283,19 @@ export default function Navbar({
           </Button>
         </div>
 
+        <div className="mx-3 mt-4 hidden flex-col gap-1.5 max-[760px]:flex">
+          <Link href="/calendar" onClick={onCloseSidebar} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#0f172a] no-underline hover:bg-[#f1f5f9]">
+            <CalendarDays size={17} aria-hidden="true" />
+            <span>Dijadwalkan<small className="mt-0.5 block text-xs font-normal text-[#64748b]">Lihat blok kerja yang sudah dijadwalkan</small></span>
+          </Link>
+          <Link href="/settings" onClick={onCloseSidebar} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#0f172a] no-underline hover:bg-[#f1f5f9]">
+            <Settings size={17} aria-hidden="true" />
+            <span>Sesuaikan<small className="mt-0.5 block text-xs font-normal text-[#64748b]">Pengaturan menu Ruang Agen</small></span>
+          </Link>
+        </div>
+
         <nav
-          className="mt-3 flex flex-col gap-1 px-3"
+          className="mt-3 flex flex-col gap-1 px-3 max-[760px]:hidden"
           aria-label="Navigasi utama"
         >
           {links.map(({ label, href, page }) => {
@@ -234,7 +319,8 @@ export default function Navbar({
 
         <section className="mt-3 flex min-h-0 flex-1 flex-col border-t border-[#dbe4ef] px-3 pt-[14px]">
           <h2 className="mb-2 px-1 text-xs font-bold text-[#475569]">
-            Chat dan tugas
+            <span className="max-[760px]:hidden">Chat dan tugas</span>
+            <span className="hidden max-[760px]:inline">Riwayat chat</span>
           </h2>
           <div className="flex min-h-0 flex-col gap-1 overflow-y-auto">
             {threads.length === 0 ? (
@@ -246,7 +332,12 @@ export default function Navbar({
                 <div className="group flex items-center gap-1" key={thread.id}>
                   <Button
                     className="min-w-0 flex-1 justify-start truncate rounded-md px-[10px] py-[10px] text-left text-[14px] leading-5"
-                    onClick={() => onSelectThread?.(thread.id)}
+                    onClick={() => {
+                      onSelectThread?.(thread.id);
+                      if (window.matchMedia("(max-width: 760px)").matches) {
+                        onCloseSidebar?.();
+                      }
+                    }}
                     variant={selectedThreadId === thread.id ? "selected" : "ghost"}
                     aria-pressed={selectedThreadId === thread.id}
                   >
@@ -270,15 +361,26 @@ export default function Navbar({
         <div className="border-t border-[#dbe4ef] px-3 pt-[10px] pb-4">
           {profileDropdown}
         </div>
-      </aside>
+        </aside>
+        {sidebarOpen && (
+          <button
+            type="button"
+            className="fixed inset-0 z-30 hidden bg-[#0f172a]/60 max-[760px]:block"
+            aria-label="Tutup menu Ruang Agen"
+            onClick={onCloseSidebar}
+          />
+        )}
+        {!sidebarOpen && <MobileBottomNav activePage={activePage} />}
+      </>
     );
   }
 
   return (
-    <header className="sticky top-0 z-20 h-[65px] border-b border-[#dbe4ef] bg-white">
-      <div className="mx-auto flex h-full w-[calc(100%-48px)] max-w-[1152px] items-center gap-[26px] max-[760px]:w-[calc(100%-32px)] max-[760px]:gap-[14px] max-[420px]:gap-[6px]">
+    <>
+    <header className={`${mobileProfile ? "mobile-profile-header max-[760px]:h-[88px]" : "mobile-hidden-header max-[760px]:h-[40px] max-[760px]:invisible"} sticky top-0 z-20 h-[65px] border-b border-[#dbe4ef] bg-white max-[760px]:border-0`}>
+      <div className="mx-auto flex h-full w-[calc(100%-48px)] max-w-[1152px] items-center gap-[26px] max-[760px]:w-[calc(100%-32px)] max-[760px]:justify-end max-[760px]:gap-[14px] max-[420px]:gap-[6px]">
         <Link
-          className="shrink-0 text-[22px] font-extrabold tracking-[-1.3px] text-[#0f172a] no-underline max-[420px]:text-[19px]"
+          className="shrink-0 text-[22px] font-extrabold tracking-[-1.3px] text-[#0f172a] no-underline max-[760px]:hidden max-[420px]:text-[19px]"
           href="/"
           aria-label="GigPlan beranda"
         >
@@ -286,7 +388,7 @@ export default function Navbar({
         </Link>
 
         <nav
-          className="flex items-center gap-[5px] overflow-x-auto max-[760px]:gap-0"
+          className="flex items-center gap-[5px] overflow-x-auto max-[760px]:hidden"
           aria-label="Navigasi utama"
         >
           {links.map(({ label, href, page }) => {
@@ -318,9 +420,16 @@ export default function Navbar({
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
+          {mobileDashboardHeader && (
+            <span className="hidden rounded-md bg-[#f1f5f9] px-2 py-1 text-[11px] font-semibold text-[#475569] max-[760px]:inline-block">
+              {modeLabel === "supabase" ? "Terhubung" : "Data dummy"}
+            </span>
+          )}
           {profileDropdown}
         </div>
       </div>
     </header>
+    <MobileBottomNav activePage={activePage} />
+    </>
   );
 }

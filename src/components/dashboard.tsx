@@ -87,11 +87,21 @@ export default function Dashboard() {
 
   return (
     <main
-      className="relative mx-auto w-[calc(100%-48px)] max-w-[1152px] px-0 pt-8 pb-10 max-[760px]:w-[calc(100%-32px)] max-[760px]:pt-[26px]"
+      className="mobile-app-main relative mx-auto w-[calc(100%-48px)] max-w-[1152px] px-0 pt-8 pb-10 max-[760px]:-mt-2 max-[760px]:w-[calc(100%-40px)] max-[760px]:pt-0 max-[760px]:pb-28"
       id="dashboard"
     >
-      <div className="mb-[25px] flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="mobile-dashboard-hero mb-[25px] flex flex-wrap items-end justify-between gap-4">
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-0 hidden h-[64px] w-[120px] text-[#c7e4f8] max-[760px]:block"
+          viewBox="0 0 120 64"
+        >
+          <path
+            fill="currentColor"
+            d="M120 64H5C2 61 0 57 0 52c0-13 10-23 23-23 4 0 7 1 10 2C36 17 49 7 64 7c14 0 26 9 30 22 3-1 5-1 8-1 10 0 18 8 18 18v18Z"
+          />
+        </svg>
+        <div className="max-[760px]:hidden">
           <h1 className="m-0 text-[30px] leading-tight font-bold tracking-[-1.1px] max-[420px]:text-[26px]">
             Ringkasan minggu ini
           </h1>
@@ -106,9 +116,20 @@ export default function Dashboard() {
                 : ""}
           </p>
         </div>
+        <div className="relative z-10 hidden max-[760px]:block">
+          <p className="m-0 text-[13px] font-semibold text-[#3730a3]">
+            Ringkasan minggu ini
+          </p>
+          <h1 className="mt-1 mb-0 text-[36px] leading-tight font-bold tracking-[-1.2px]">
+            Halo, {summary?.profile.nama ?? "Rani"}!
+          </h1>
+          <p className="mt-1 mb-0 text-[13px] text-[#475569]">
+            {summary?.week_range ?? week?.range ?? "Memuat tanggal..."} · Asia/Jakarta (WIB)
+          </p>
+        </div>
         <Link
           href="/agent-room"
-          className="inline-flex h-11 items-center rounded-lg bg-[#4f46e5] px-4 text-sm font-semibold text-white no-underline hover:bg-[#4338ca]"
+          className="inline-flex h-11 items-center rounded-lg bg-[#4f46e5] px-4 text-sm font-semibold text-white no-underline hover:bg-[#4338ca] max-[760px]:hidden"
         >
           Proses brief di Ruang Agen
         </Link>
@@ -122,7 +143,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-[1.55fr_1fr] items-start gap-5 max-[760px]:grid-cols-1">
         <section
-          className="min-w-0 rounded-xl border border-[#dbe4ef] bg-white px-6 py-[22px] max-[760px]:px-[17px] max-[760px]:py-[19px]"
+          className="min-w-0 rounded-xl border border-[#dbe4ef] bg-white px-6 py-[22px] max-[760px]:flex max-[760px]:flex-col max-[760px]:px-[17px] max-[760px]:py-[19px]"
           id="weekly-capacity"
         >
           <div className="flex items-center justify-between gap-4">
@@ -134,27 +155,27 @@ export default function Dashboard() {
             </span>
           </div>
 
-          <p className="mt-5 mb-2 text-sm text-[#475569]">
-            <strong className="mr-[3px] text-base text-[#0f172a]">
+          <p className="mt-5 mb-2 text-sm text-[#475569] max-[760px]:order-1 max-[760px]:mt-[10px] max-[760px]:mb-[10px] max-[760px]:flex max-[760px]:items-baseline max-[760px]:gap-1">
+            <strong className="mr-[3px] text-base text-[#0f172a] max-[760px]:mr-0 max-[760px]:text-[34px] max-[760px]:leading-none max-[760px]:text-[#4f46e5]">
               {summary?.total_booked_hours ?? 0}
             </strong>{" "}
             dari {summary?.total_capacity_hours ?? 0} jam kapasitas
           </p>
-          <p className="mt-0 mb-[23px] min-h-[21px] text-[13px] leading-[1.5] text-[#475569] max-[760px]:mb-[17px]">
+          <p className="mt-0 mb-[23px] min-h-[21px] text-[13px] leading-[1.5] text-[#475569] max-[760px]:order-3 max-[760px]:mt-[9px] max-[760px]:mb-0">
             {summary?.capacity_note ?? "Memuat kapasitas mingguan..."}
           </p>
 
-          <div className="grid grid-cols-6 gap-[11px] max-[760px]:gap-[7px] max-[420px]:gap-[5px]">
+          <div className="grid grid-cols-6 gap-[11px] max-[760px]:order-2 max-[760px]:gap-[7px] max-[420px]:gap-[5px]">
             {(summary?.days ?? []).map((day) => (
               <div className="min-w-0 text-xs text-[#475569]" key={day.date_ymd}>
-                <span className="mb-2 flex items-center gap-1 font-bold max-[420px]:text-[10px]">
+                <span className="mb-2 flex items-center gap-1 font-bold max-[420px]:text-[10px] max-[760px]:hidden">
                   {day.label}
                   <span className="font-normal text-[#64748b]">
                     {day.day_number}
                   </span>
                 </span>
                 <span
-                  className={`grid h-[62px] place-items-center rounded-[5px] border text-[11px] font-bold max-[760px]:h-[54px] max-[760px]:text-[10px] ${
+                  className={`grid h-[62px] place-items-center rounded-[5px] border text-[11px] font-bold max-[760px]:h-[60px] max-[760px]:flex max-[760px]:flex-col max-[760px]:justify-center max-[760px]:gap-[2px] max-[760px]:rounded-[10px] max-[760px]:text-[10px] ${
                     day.type === "exam"
                       ? "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
                       : day.type === "booked"
@@ -162,9 +183,20 @@ export default function Dashboard() {
                         : "border-[#dbe4ef] bg-[#f1f5f9] text-[#475569]"
                   }`}
                 >
-                  {day.detail}
+                  <span className="hidden max-[760px]:block">{day.label}</span>
+                  <span className="max-[760px]:hidden">{day.detail}</span>
+                  <span className="hidden max-[760px]:block">
+                    {day.type === "exam"
+                      ? day.detail
+                      : `${day.booked_hours}/${day.capacity_hours}`}
+                  </span>
+                  {day.capacity_hours === 0 && (
+                    <span className="hidden text-[9px] font-medium max-[760px]:block">
+                      0 jam
+                    </span>
+                  )}
                 </span>
-                <span className="mt-[9px] block whitespace-nowrap max-[760px]:text-[11px]">
+                <span className="mt-[9px] block whitespace-nowrap max-[760px]:hidden">
                   {day.capacity_hours === 0
                     ? "0 jam"
                     : `${day.booked_hours}/${day.capacity_hours}`}
@@ -174,10 +206,10 @@ export default function Dashboard() {
           </div>
 
           <Link
-            className="mt-[29px] inline-block text-[13px] font-semibold text-[#4f46e5] underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-[3px] focus-visible:outline-[#a5b4fc]"
+            className="mt-[29px] inline-block text-[13px] font-semibold text-[#4f46e5] underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-[3px] focus-visible:outline-[#a5b4fc] max-[760px]:order-4 max-[760px]:mt-[10px] max-[760px]:no-underline"
             href="/calendar"
           >
-            Lihat jadwal lengkap
+            Lihat jadwal lengkap <span aria-hidden="true">›</span>
           </Link>
         </section>
 
@@ -255,7 +287,7 @@ export default function Dashboard() {
       </div>
 
       <section
-        className="mt-5 min-w-0 rounded-xl border border-[#dbe4ef] bg-white px-6 py-[22px] max-[760px]:px-[17px] max-[760px]:py-[19px]"
+        className="mt-5 min-w-0 rounded-xl border border-[#dbe4ef] bg-white px-6 py-[22px] max-[760px]:mt-[14px] max-[760px]:px-[17px] max-[760px]:py-[19px]"
         id="active-jobs"
       >
         <div className="flex items-center justify-between gap-4">
@@ -270,7 +302,7 @@ export default function Dashboard() {
           </Link>
         </div>
 
-        <div className="mt-5 overflow-x-auto">
+        <div className="mt-5 overflow-x-auto max-[760px]:hidden">
           <table className="w-full min-w-[680px] border-collapse text-left">
             <thead>
               <tr>
@@ -347,6 +379,37 @@ export default function Dashboard() {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="mt-3 hidden flex-col gap-3 max-[760px]:flex">
+          {(summary?.active_jobs ?? []).slice(0, 3).map((job) => (
+            <article key={job.id} className="border-t border-[#dbe4ef] pt-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="m-0 text-xs text-[#475569]">{job.klien}</p>
+                <span className="rounded-md bg-[#eef2ff] px-2 py-1 text-[11px] font-semibold text-[#3730a3]">
+                  {statusLabel(job.status)}
+                </span>
+              </div>
+              <Link
+                href={`/jobs/${job.id}`}
+                className="mt-1 block text-sm font-bold text-[#0f172a] no-underline"
+              >
+                {job.judul}
+              </Link>
+              <div className="mt-2 flex justify-between gap-3 text-xs">
+                <span className="text-[#475569]">Harga</span>
+                <strong>{formatPriceRange(job)}</strong>
+              </div>
+              <div className="mt-1 flex justify-between gap-3 text-xs">
+                <span className="text-[#475569]">Deadline</span>
+                <strong>{formatDeadline(job.deadline_disepakati ?? job.deadline_klien)}</strong>
+              </div>
+            </article>
+          ))}
+          {summary && summary.active_jobs.length === 0 && (
+            <p className="m-0 py-4 text-center text-sm text-[#64748b]">
+              Belum ada job aktif.
+            </p>
+          )}
         </div>
       </section>
     </main>

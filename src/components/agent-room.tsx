@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  CalendarDays as CalendarIcon,
   Check,
   ChevronDown,
   ChevronUp,
@@ -99,6 +100,22 @@ export default function AgentRoom() {
   const [editValue, setEditValue] = useState("");
   const [busyActionId, setBusyActionId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [sidebarOpen]);
 
   const loadThreads = useCallback(async () => {
     const res = await fetch("/api/agent/threads");
@@ -310,6 +327,7 @@ export default function AgentRoom() {
         variant="sidebar"
         activePage="agent-room"
         sidebarOpen={sidebarOpen}
+        onCloseSidebar={() => setSidebarOpen(false)}
         threads={threads}
         selectedThreadId={selectedThreadId}
         onNewChat={startNewChat}
@@ -318,7 +336,7 @@ export default function AgentRoom() {
       />
 
       <main className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#dbe4ef] bg-white px-5">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#dbe4ef] bg-white px-5 max-[760px]:h-[104px] max-[760px]:pt-10 max-[760px]:px-5">
           <div className="flex min-w-0 items-center gap-[10px]">
             <Button
               className="size-10 shrink-0 rounded-lg"
@@ -330,8 +348,11 @@ export default function AgentRoom() {
               <Menu size={18} aria-hidden="true" />
             </Button>
             <div className="min-w-0">
-              <p className="m-0 truncate text-sm font-bold text-[#0f172a]">
+              <p className="m-0 truncate text-sm font-bold text-[#0f172a] max-[760px]:hidden">
                 {activeThreadTitle}
+              </p>
+              <p className="m-0 hidden truncate text-[17px] font-bold text-[#0f172a] max-[760px]:block">
+                Ruang Agen
               </p>
               {engineBadge && (
                 <p className="m-0 text-[11px] text-[#64748b]">{engineBadge}</p>
@@ -340,6 +361,20 @@ export default function AgentRoom() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden rounded-lg bg-[#f1f5f9] px-2 py-1 text-[11px] font-semibold text-[#475569] max-[760px]:inline-block">
+              Data dummy
+            </span>
+            <span className="hidden size-9 place-items-center rounded-full bg-[#4f8e90] text-xs font-bold text-white max-[760px]:grid" aria-label="Profil Rani">
+              RP
+            </span>
+            <button
+              type="button"
+              onClick={startNewChat}
+              className="hidden size-11 place-items-center rounded-full border border-[#dbe4ef] text-[#3730a3] max-[760px]:grid"
+              aria-label="Mulai chat baru"
+            >
+              <Pencil size={17} aria-hidden="true" />
+            </button>
             {selectedJob && (
               <Link
                 href={`/jobs/${selectedJob.id}`}
@@ -357,7 +392,7 @@ export default function AgentRoom() {
           </div>
         </header>
 
-        <section className="relative isolate flex min-h-[calc(100vh-64px)] flex-1 flex-col overflow-hidden">
+        <section className="relative isolate flex min-h-[calc(100vh-64px)] flex-1 flex-col overflow-hidden max-[760px]:min-h-[calc(100dvh-124px)]">
           <CloudBackground />
 
           {error && (
@@ -367,9 +402,15 @@ export default function AgentRoom() {
           )}
 
           {messages.length === 0 ? (
-            <div className="mx-auto max-w-[620px] px-5 pt-[32px] text-center">
-              <h1 className="m-0 text-[32px] leading-[1.25] font-bold tracking-[-1.1px] text-[#0f172a] max-[760px]:text-[26px]">
+            <div className="mx-auto max-w-[620px] px-5 pt-[32px] text-center max-[760px]:absolute max-[760px]:top-[20%] max-[760px]:left-0 max-[760px]:right-0 max-[760px]:max-w-none">
+              <div className="mx-auto mb-4 grid size-20 place-items-center rounded-[22px] bg-[#4f46e5] text-white max-[760px]:mb-4">
+                <CalendarIcon size={42} strokeWidth={2.8} aria-hidden="true" />
+              </div>
+              <h1 className="m-0 text-[32px] leading-[1.25] font-bold tracking-[-1.1px] text-[#0f172a] max-[760px]:hidden">
                 Ada proyek freelance baru hari ini?
+              </h1>
+              <h1 className="m-0 hidden text-[29px] leading-[1.25] font-bold tracking-[-0.8px] text-[#0f172a] max-[760px]:block">
+                Selamat datang Rani, apakah ada proyek freelance baru?
               </h1>
               <p className="mt-[13px] mb-0 text-sm leading-[1.6] text-[#475569]">
                 Tempel brief dari chat klien di bawah, atau pilih proyek di
@@ -806,29 +847,29 @@ export default function AgentRoom() {
             </div>
           )}
 
-          <div className="mt-auto w-full px-5 pt-4 pb-[22px]">
+          <div className="mt-auto w-full px-5 pt-4 pb-[22px] max-[760px]:fixed max-[760px]:inset-x-0 max-[760px]:bottom-[86px] max-[760px]:z-20 max-[760px]:flex max-[760px]:flex-col-reverse max-[760px]:gap-2 max-[760px]:px-5 max-[760px]:pt-0 max-[760px]:pb-3">
             <form
-              className="mx-auto max-w-[860px] rounded-xl border border-[#dbe4ef] bg-white px-3 pt-[13px] pb-[10px]"
+              className="mx-auto w-full max-w-[860px] rounded-xl border border-[#dbe4ef] bg-white px-3 pt-[13px] pb-[10px] shadow-[0_6px_25px_rgba(15,23,42,0.12)] max-[760px]:rounded-[24px] max-[760px]:px-3 max-[760px]:py-2"
               onSubmit={handleSubmit}
               id="composer"
             >
               <label
-                className="mb-[7px] block text-xs font-semibold text-[#475569]"
+                className="mb-[7px] block text-xs font-semibold text-[#475569] max-[760px]:hidden"
                 htmlFor="agent-message"
               >
                 Tulis pesan atau tempel brief klien
               </label>
               <div className="flex items-end gap-[10px]">
                 <textarea
-                  className="min-h-[68px] flex-1 resize-y rounded-lg border border-[#64748b] bg-white px-3 py-[11px] text-sm text-[#0f172a] outline-none placeholder:text-[#737373] focus:border-[#4f46e5] focus:ring-2 focus:ring-[#c7d2fe]"
+                  className="min-h-[68px] flex-1 resize-y rounded-lg border border-[#64748b] bg-white px-3 py-[11px] text-sm text-[#0f172a] outline-none placeholder:text-[#737373] focus:border-[#4f46e5] focus:ring-2 focus:ring-[#c7d2fe] max-[760px]:min-h-[46px] max-[760px]:resize-none max-[760px]:border-0 max-[760px]:px-1 max-[760px]:py-2"
                   id="agent-message"
                   onChange={(event) => setMessage(event.target.value)}
-                  placeholder="Tempel brief klien, atau tulis instruksi seperti 'Proses brief ini'..."
+                  placeholder="Tempel brief klien, atau tulis pesan..."
                   rows={2}
                   value={message}
                 />
                 <Button
-                  className="h-11 shrink-0 rounded-lg px-[18px] text-sm"
+                  className="h-11 shrink-0 rounded-lg px-[18px] text-sm max-[760px]:rounded-full"
                   disabled={sending || !message.trim()}
                   type="submit"
                   variant="primary"
@@ -836,17 +877,17 @@ export default function AgentRoom() {
                   {sending ? "Memproses..." : "Kirim"}
                 </Button>
               </div>
-              <p className="mt-[7px] mb-0 text-xs leading-5 text-[#475569]">
+              <p className="mt-[7px] mb-0 text-xs leading-5 text-[#475569] max-[760px]:hidden">
                 Agen hanya mengusulkan. Job, blok kalender, dan draf balasan baru
                 disimpan setelah kamu menekan Setuju.
               </p>
             </form>
 
             {messages.length === 0 && (
-              <div className="mx-auto mt-[11px] flex max-w-[860px] flex-wrap gap-2">
+              <div className="mx-auto mt-[11px] flex max-w-[860px] flex-wrap gap-2 max-[760px]:mt-0 max-[760px]:flex-nowrap max-[760px]:overflow-x-auto">
                 {SUGGESTIONS.map((suggestion) => (
                   <Button
-                    className="rounded-lg px-[12px] py-[10px] text-left text-xs"
+                    className="max-w-[155px] truncate rounded-lg px-[12px] py-[10px] text-left text-xs max-[760px]:shrink-0 max-[760px]:py-2"
                     key={suggestion}
                     onClick={() => runPrompt(suggestion)}
                     variant="card"

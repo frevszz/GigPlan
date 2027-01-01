@@ -36,7 +36,7 @@ const clouds = [
 export default function CloudBackground() {
   return (
     <div
-      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden max-[760px]:hidden"
       aria-hidden="true"
     >
       {clouds.map(({ src, className, width }) => (

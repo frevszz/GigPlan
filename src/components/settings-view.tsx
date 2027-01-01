@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { SignOutButton } from "@clerk/nextjs";
 import { Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 import type {
   BlockedDate,
@@ -25,6 +27,7 @@ function dayName(hari: number): string {
 }
 
 export default function SettingsView() {
+  const [mobileSection, setMobileSection] = useState<"profile" | "classes" | "blocked">("profile");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [integrations, setIntegrations] = useState<IntegrationStatus | null>(null);
   const [schedules, setSchedules] = useState<ClassSchedule[]>([]);
@@ -70,6 +73,16 @@ export default function SettingsView() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const syncSection = () => {
+      const hash = window.location.hash;
+      setMobileSection(hash === "#classes" ? "classes" : hash === "#blocked" ? "blocked" : "profile");
+    };
+    syncSection();
+    window.addEventListener("hashchange", syncSection);
+    return () => window.removeEventListener("hashchange", syncSection);
   }, []);
 
   useEffect(() => {
@@ -205,15 +218,15 @@ export default function SettingsView() {
 
   if (loading || !profile) {
     return (
-      <main className="mx-auto w-[calc(100%-48px)] max-w-[1000px] py-8">
+      <main className="mobile-app-main mx-auto w-[calc(100%-40px)] max-w-[1000px] py-8 pb-28 max-[760px]:pt-0">
         <p className="text-sm text-[#64748b]">Memuat pengaturan...</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-[calc(100%-48px)] max-w-[1000px] pt-8 pb-12 max-[760px]:w-[calc(100%-32px)]">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <main className="mobile-app-main mx-auto w-[calc(100%-48px)] max-w-[1000px] pt-8 pb-12 max-[760px]:w-[calc(100%-40px)] max-[760px]:pt-0 max-[760px]:pb-28">
+      <div className="flex flex-wrap items-end justify-between gap-4 max-[760px]:hidden">
         <div>
           <h1 className="m-0 text-[30px] leading-tight font-bold tracking-[-1px]">
             Pengaturan & Jadwal Kuliah
@@ -244,8 +257,81 @@ export default function SettingsView() {
         </div>
       )}
 
+      <div className="mb-4 hidden max-[760px]:block">
+        <Link
+          href={mobileSection === "profile" ? "/" : mobileSection === "classes" ? "/calendar" : "/settings#classes"}
+          className="text-[13px] font-semibold text-[#3730a3] no-underline"
+        >
+          ‹ {mobileSection === "profile" ? "Kembali" : mobileSection === "classes" ? "Kembali ke Kalender" : "Jadwal kuliah"}
+        </Link>
+        <h1 className="mt-3 mb-1 text-[32px] leading-tight font-bold tracking-[-0.8px]">
+          {mobileSection === "profile" ? "Profil" : mobileSection === "classes" ? "Jadwal kuliah" : "Blok ujian dan libur"}
+        </h1>
+        <p className="m-0 text-[14px] leading-5 text-[#475569]">
+          {mobileSection === "classes"
+            ? "Jadwal kuliah berulang tiap minggu dipakai agen untuk mencari slot kosong. Blok ujian atau libur memengaruhi kapasitas."
+            : mobileSection === "blocked"
+              ? "Tandai ujian atau libur agar agen tidak menjadwalkan pekerjaan di luar kapasitasmu."
+              : "Kelola profil, tarif, kapasitas, dan jadwal yang dipakai oleh agen."}
+        </p>
+        {mobileSection === "profile" && (
+          <>
+            <div className="mt-4 flex items-center gap-3 rounded-2xl bg-[#e5f1ff] px-4 py-4">
+              <span className="grid size-[54px] shrink-0 place-items-center rounded-full bg-[#4f8e90] text-lg font-bold text-white" aria-hidden="true">
+                {profile.nama.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+              </span>
+              <div>
+                <p className="m-0 text-[20px] font-bold">{profile.nama}</p>
+                <p className="mt-0.5 mb-0 text-[13px] text-[#475569]">Freelancer · {integrations?.supabase === "configured" ? "Akun terhubung" : "Data dummy"}</p>
+              </div>
+            </div>
+            <section className="mt-3 rounded-2xl border border-[#dbe4ef] bg-white px-4 py-3">
+              <h2 className="m-0 text-[16px] font-bold">Pengaturan akun</h2>
+              <dl className="mb-0 mt-2 text-[13px]">
+                <div className="flex justify-between border-t border-[#dbe4ef] py-3">
+                  <dt className="text-[#475569]">Tarif per jam</dt>
+                  <dd className="m-0 font-bold">Rp{Number(profile.tarif_per_jam).toLocaleString("id-ID")}</dd>
+                </div>
+                <div className="flex justify-between border-t border-[#dbe4ef] py-3">
+                  <dt className="text-[#475569]">Kapasitas per hari</dt>
+                  <dd className="m-0 font-bold">{profile.max_jam_per_hari} jam</dd>
+                </div>
+                <div className="flex justify-between border-t border-[#dbe4ef] pt-3">
+                  <dt className="text-[#475569]">Zona waktu</dt>
+                  <dd className="m-0 font-bold">{profile.zona_waktu.replace("Asia/", "")} ({profile.zona_waktu === "Asia/Jakarta" ? "WIB" : profile.zona_waktu === "Asia/Makassar" ? "WITA" : "WIT"})</dd>
+                </div>
+              </dl>
+            </section>
+            <section className="mt-3 rounded-2xl border border-[#dbe4ef] bg-white p-4">
+              <h2 className="m-0 text-[16px] font-bold">Akun dummy</h2>
+              <Link href="#profile" className="mt-3 flex h-11 items-center justify-center rounded-xl border border-[#dbe4ef] text-sm font-semibold text-[#3730a3] no-underline">
+                Edit data dummy
+              </Link>
+              {integrations?.clerk === "configured" && (
+                <SignOutButton redirectUrl="/sign-in">
+                  <button
+                    type="button"
+                    className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[#fef2f2] text-sm font-semibold text-[#b91c1c]"
+                  >
+                    Keluar
+                  </button>
+                </SignOutButton>
+              )}
+            </section>
+            <nav aria-label="Pengaturan profil" className="mt-3 grid grid-cols-2 gap-2">
+              <Link href="/settings#classes" className="rounded-xl border border-[#dbe4ef] bg-white px-3 py-3 text-center text-xs font-semibold text-[#3730a3] no-underline">
+                Jadwal kuliah
+              </Link>
+              <Link href="/settings#blocked" className="rounded-xl border border-[#dbe4ef] bg-white px-3 py-3 text-center text-xs font-semibold text-[#3730a3] no-underline">
+                Blok ujian dan libur
+              </Link>
+            </nav>
+          </>
+        )}
+      </div>
+
       {integrations && (
-        <section className="mt-5 rounded-xl border border-[#dbe4ef] bg-white p-5">
+        <section className={`mt-5 rounded-xl border border-[#dbe4ef] bg-white p-5 max-[760px]:hidden`}>
           <h2 className="m-0 text-sm font-bold text-[#0f172a]">
             Status integrasi backend
           </h2>
@@ -280,7 +366,8 @@ export default function SettingsView() {
 
       <form
         onSubmit={saveProfile}
-        className="mt-5 rounded-xl border border-[#dbe4ef] bg-white p-6"
+        id="profile"
+        className={`mt-5 rounded-xl border border-[#dbe4ef] bg-white p-6 max-[760px]:p-4 ${mobileSection === "profile" ? "" : "max-[760px]:hidden"}`}
       >
         <h2 className="m-0 text-base font-bold text-[#0f172a]">
           Tarif dan kapasitas kerja
@@ -402,7 +489,7 @@ export default function SettingsView() {
       </form>
 
       <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-        <section className="rounded-xl border border-[#dbe4ef] bg-white p-6">
+        <section id="classes" className={`rounded-xl border border-[#dbe4ef] bg-white p-6 max-[760px]:p-4 ${mobileSection === "classes" ? "" : "max-[760px]:hidden"}`}>
           <h2 className="m-0 text-base font-bold text-[#0f172a]">
             Jadwal kuliah mingguan ({schedules.length})
           </h2>
@@ -422,26 +509,28 @@ export default function SettingsView() {
                 <button
                   type="button"
                   onClick={() => deleteClass(cls.id)}
-                  className="cursor-pointer rounded p-1.5 text-[#64748b] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#fef2f2] px-2.5 py-1.5 text-[11px] font-semibold text-[#b91c1c] hover:bg-[#fee2e2]"
                   aria-label={`Hapus ${cls.mata_kuliah}`}
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={13} /> Hapus
                 </button>
               </li>
             ))}
           </ul>
 
           <form onSubmit={addClass} className="mt-4 flex flex-col gap-2.5 border-t border-[#dbe4ef] pt-4">
+            <h3 className="m-0 text-[16px] font-bold">Tambah jadwal kuliah</h3>
             <input
               className="h-10 rounded-lg border border-[#64748b] px-3 text-xs"
               placeholder="Nama mata kuliah"
+              aria-label="Nama mata kuliah"
               value={clsName}
               onChange={(e) => setClsName(e.target.value)}
               required
             />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2 max-[760px]:grid-cols-2">
               <select
-                className="h-10 rounded-lg border border-[#64748b] bg-white px-2 text-xs"
+                className="h-10 rounded-lg border border-[#64748b] bg-white px-2 text-xs max-[760px]:col-span-2"
                 value={clsDay}
                 onChange={(e) => setClsDay(e.target.value)}
               >
@@ -470,7 +559,7 @@ export default function SettingsView() {
           </form>
         </section>
 
-        <section className="rounded-xl border border-[#dbe4ef] bg-white p-6">
+        <section id="blocked" className={`rounded-xl border border-[#dbe4ef] bg-white p-6 max-[760px]:p-4 ${mobileSection === "blocked" ? "" : "max-[760px]:hidden"}`}>
           <h2 className="m-0 text-base font-bold text-[#0f172a]">
             Blok ujian & libur ({blockedDates.length})
           </h2>
@@ -491,19 +580,21 @@ export default function SettingsView() {
                 <button
                   type="button"
                   onClick={() => deleteBlocked(blk.id)}
-                  className="cursor-pointer rounded p-1.5 text-[#991b1b] hover:bg-white"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#b91c1c] hover:bg-[#fee2e2]"
                   aria-label={`Hapus ${blk.judul}`}
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={13} /> Hapus
                 </button>
               </li>
             ))}
           </ul>
 
           <form onSubmit={addBlocked} className="mt-4 flex flex-col gap-2.5 border-t border-[#dbe4ef] pt-4">
+            <h3 className="m-0 text-[16px] font-bold">Tambah blok</h3>
             <input
               className="h-10 rounded-lg border border-[#64748b] px-3 text-xs"
               placeholder="Contoh: Minggu UTS Semester Genap"
+              aria-label="Judul blok ujian atau libur"
               value={blkTitle}
               onChange={(e) => setBlkTitle(e.target.value)}
               required
@@ -511,6 +602,7 @@ export default function SettingsView() {
             <div className="grid grid-cols-2 gap-2">
               <select
                 className="h-10 rounded-lg border border-[#64748b] bg-white px-2 text-xs"
+                aria-label="Jenis blok"
                 value={blkType}
                 onChange={(e) =>
                   setBlkType(e.target.value as "uts" | "uas" | "libur" | "lainnya")
@@ -523,6 +615,7 @@ export default function SettingsView() {
               </select>
               <select
                 className="h-10 rounded-lg border border-[#64748b] bg-white px-2 text-xs"
+                aria-label="Kapasitas selama blok"
                 value={blkFactor}
                 onChange={(e) => setBlkFactor(e.target.value)}
               >
@@ -535,6 +628,7 @@ export default function SettingsView() {
               <input
                 type="date"
                 className="h-10 rounded-lg border border-[#64748b] px-2 text-xs"
+                aria-label="Tanggal mulai blok"
                 value={blkStart}
                 onChange={(e) => setBlkStart(e.target.value)}
                 required
@@ -542,6 +636,7 @@ export default function SettingsView() {
               <input
                 type="date"
                 className="h-10 rounded-lg border border-[#64748b] px-2 text-xs"
+                aria-label="Tanggal selesai blok"
                 value={blkEnd}
                 onChange={(e) => setBlkEnd(e.target.value)}
                 required
