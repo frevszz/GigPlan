@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import AuthProvider from "@/components/auth-provider";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const satoshi = localFont({
+  src: "../../public/fonts/Satoshi_Complete/Fonts/WEB/fonts/Satoshi-Variable.woff2",
+  variable: "--font-satoshi",
+  weight: "300 900",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -23,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <AuthProvider>
       <html
         lang="id"
-        className={`${geistSans.variable} ${geistMono.variable} min-h-full scroll-smooth`}
+        className={`${satoshi.variable} min-h-full scroll-smooth`}
       >
         <body className="m-0 min-h-screen bg-[#f8fafc] font-sans text-[#0f172a] antialiased">
           {children}
