@@ -51,15 +51,6 @@ Buka http://localhost:3000 di browser.
 - **Mode Demo Lokal (tanpa Clerk env)**: akses langsung http://localhost:3000 sebagai akun sintetis **Rani Prameswari** (`user_demo_rani`). Gunakan tombol **Reset Data Demo** di menu profil kanan atas atau halaman `/settings` untuk mengembalikan data awal.
 - **Mode Produksi (Clerk aktif)**: buat 2-3 akun demo sintetis di dashboard Clerk, masukkan User ID ke `DEMO_USER_IDS`, dan cantumkan kredensial email/password akun demo sintetis di sini sebelum final submission.
 
-## Contributors
-
-Kontributor yang sudah melakukan commit pada branch `main` (lihat juga [Graphs -> Contributors](https://github.com/frevszz/GigPlan/graphs/contributors) dan [Commits](https://github.com/frevszz/GigPlan/commits/main)):
-
-| GitHub | Nama | Bagian | Commit |
-|--------|------|--------|--------|
-| [@frevszz](https://github.com/frevszz) | Farell Dio Revianzha | Frontend | [Lihat commit](https://github.com/frevszz/GigPlan/commits/main/?author=frevszz) |
-| [@mieayam77](https://github.com/mieayam77) | Masir | Backend | [Lihat commit](https://github.com/frevszz/GigPlan/commits/main/?author=mieayam77) |
-
 ## License and Acknowledgments
 
 Seluruh data demo bersifat sintetis/fiktif. Daftar pustaka dan lisensi merujuk pada `package.json` (Next.js, React, Tailwind CSS, Zod, date-fns, date-fns-tz, lucide-react, `@supabase/supabase-js`, Vitest berlisensi MIT; `@google/genai` berlisensi Apache-2.0; Clerk sebagai layanan hosted).
