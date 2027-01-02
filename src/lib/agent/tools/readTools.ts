@@ -12,7 +12,16 @@ export async function getUserSettingsTool(
   _args: z.infer<typeof getUserSettingsSchema>,
   ctx: ToolContext,
 ) {
-  return ctx.store.getOrCreateProfile();
+  const profile = await ctx.store.getOrCreateProfile();
+  return {
+    tarif_per_jam: profile.tarif_per_jam,
+    jam_kerja_mulai: profile.jam_kerja_mulai,
+    jam_kerja_selesai: profile.jam_kerja_selesai,
+    max_jam_per_hari: profile.max_jam_per_hari,
+    jeda_menit: profile.jeda_menit,
+    persen_kilat: profile.persen_kilat,
+    zona_waktu: profile.zona_waktu,
+  };
 }
 
 export async function getClassScheduleTool(
@@ -62,8 +71,16 @@ export async function getActiveJobsTool(
     ctx.store.listJobBlocks({ statuses: ["aktif"], fromIso, toIso }),
   ]);
 
+  // Other clients' names, contacts, and briefs are not needed to plan around their hours.
   return {
-    jobs,
+    jobs: jobs.map((job) => ({
+      id: job.id,
+      judul: job.judul,
+      status: job.status,
+      jam_estimasi: job.jam_estimasi,
+      deadline_klien: job.deadline_klien,
+      deadline_disepakati: job.deadline_disepakati,
+    })),
     job_blocks: jobBlocks,
   };
 }

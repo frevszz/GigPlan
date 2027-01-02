@@ -163,7 +163,7 @@ export default function JobDetail({ jobId }: { jobId: string }) {
     <main className="mobile-app-main mx-auto w-[calc(100%-48px)] max-w-[1000px] pt-8 pb-12 max-[760px]:w-[calc(100%-40px)] max-[760px]:pt-3 max-[760px]:pb-28">
       <Link
         href="/jobs"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] no-underline hover:text-[#0f172a]"
+        className="touch-target inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] no-underline hover:text-[#0f172a]"
       >
         <ArrowLeft size={14} /> Kembali ke Papan Job
       </Link>
@@ -219,7 +219,7 @@ export default function JobDetail({ jobId }: { jobId: string }) {
         <section className="flex flex-col gap-5">
           <div className="rounded-xl border border-[#dbe4ef] bg-white p-6">
             <h2 className="m-0 text-base font-bold text-[#0f172a]">Brief asli</h2>
-            <p className="mt-3 mb-0 whitespace-pre-line text-sm leading-6 text-[#334155]">
+            <p className="mt-3 mb-0 whitespace-pre-line [overflow-wrap:anywhere] text-sm leading-6 text-[#334155]">
               {job.brief_text || "Belum ada teks brief untuk pekerjaan ini."}
             </p>
           </div>
@@ -282,7 +282,7 @@ export default function JobDetail({ jobId }: { jobId: string }) {
                       <button
                         type="button"
                         onClick={() => copyValue(dr.id, dr.isi)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2 py-1 font-semibold text-[#0f172a]"
+                        className="touch-target inline-flex cursor-pointer items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2 py-1 font-semibold text-[#0f172a]"
                       >
                         <Copy size={12} />
                         {copied === dr.id ? "Tersalin" : "Salin"}
@@ -347,14 +347,15 @@ export default function JobDetail({ jobId }: { jobId: string }) {
                 </span>
                 <div className="flex gap-2">
                   <input
-                    className="h-10 flex-1 rounded-lg border border-[#64748b] px-3 text-sm font-normal outline-none focus:border-[#4f46e5]"
+                    className="h-10 min-w-0 flex-1 rounded-lg border border-[#64748b] px-3 text-sm font-normal outline-none focus:border-[#4f46e5]"
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                     placeholder="+62 812-xxxx-xxxx"
                   />
                   {contact && (
                     <Button
-                      className="h-10 rounded-lg px-2.5 text-xs"
+                      className="touch-target h-10 shrink-0 rounded-lg px-2.5 text-xs"
+                      aria-label="Salin kontak klien"
                       variant="outline"
                       onClick={() => copyValue("contact", contact)}
                     >
@@ -378,7 +379,7 @@ export default function JobDetail({ jobId }: { jobId: string }) {
               </label>
 
               <Button
-                className="mt-1 h-10 gap-1.5 rounded-lg text-xs"
+                className="touch-target mt-1 h-10 gap-1.5 rounded-lg text-xs"
                 disabled={saving}
                 type="submit"
                 variant="primary"

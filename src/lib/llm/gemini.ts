@@ -1,8 +1,10 @@
 import {
   GoogleGenAI,
+  ThinkingLevel,
   Type,
   type Content,
   type FunctionDeclaration,
+  type GenerateContentConfig,
 } from "@google/genai";
 import { getServerEnv } from "@/lib/utils/env";
 
@@ -10,11 +12,11 @@ export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: "submit_brief_analysis",
     description:
-      "Simpan hasil analisis terstruktur dari brief klien (ringkasan, deliverable, asumsi, bagian belum jelas, pertanyaan klarifikasi, kompleksitas 1-5, estimasi jam).",
+      "Catat hasil analisis terstruktur dari brief klien di log tanpa mengubah job (ringkasan, deliverable, asumsi, bagian belum jelas, pertanyaan klarifikasi, kompleksitas 1-5, estimasi jam).",
     parameters: {
       type: Type.OBJECT,
       properties: {
-        job_id: { type: Type.STRING, description: "UUID job terkait" },
+        job_id: { type: Type.STRING, description: "UUID job terkait, kosongkan jika belum ada job" },
         ringkasan: { type: Type.STRING },
         deliverables: { type: Type.ARRAY, items: { type: Type.STRING } },
         asumsi: { type: Type.ARRAY, items: { type: Type.STRING } },
@@ -27,7 +29,6 @@ export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
         jam_estimasi: { type: Type.NUMBER, description: "Estimasi jam kerja" },
       },
       required: [
-        "job_id",
         "ringkasan",
         "deliverables",
         "asumsi",
@@ -71,7 +72,7 @@ export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: "find_free_slots",
     description:
-      "Hitung slot waktu kosong untuk N jam kerja (dengan cadangan revisi) yang menghindari jadwal kuliah, ujian, job lain, dan jeda.",
+      "Hitung slot waktu kosong untuk N jam kerja (dengan cadangan revisi) yang menghindari jadwal kuliah, ujian, job lain, dan jeda. Jika tidak cukup sampai tanggal_batas, hasilnya memuat alternatif_geser_deadline.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -79,6 +80,11 @@ export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
         tanggal_mulai: { type: Type.STRING, description: "YYYY-MM-DD opsional" },
         tanggal_batas: { type: Type.STRING, description: "YYYY-MM-DD opsional" },
         cadangan_persen: { type: Type.NUMBER, description: "Default 20" },
+        tanggal_dikecualikan: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: "Tanggal YYYY-MM-DD yang diminta pengguna untuk tidak dipakai",
+        },
         ignore_job_id: { type: Type.STRING },
       },
       required: ["jam_estimasi"],
@@ -125,22 +131,41 @@ export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: "propose_create_job",
     description:
-      "Usulkan pembuatan atau pembaruan job ke kartu persetujuan (tidak menulis langsung ke tabel jobs).",
+      "Usulkan pembuatan atau pembaruan job ke kartu persetujuan (tidak menulis langsung ke tabel jobs). Untuk job baru, sertakan blok_usulan dan draf_balasan di sini karena job belum punya ID.",
     parameters: {
       type: Type.OBJECT,
       properties: {
         job_id: { type: Type.STRING },
         klien: { type: Type.STRING },
-        kontak_klien: { type: Type.STRING },
         judul: { type: Type.STRING },
         status: { type: Type.STRING },
-        brief_text: { type: Type.STRING },
         jam_estimasi: { type: Type.NUMBER },
         harga_min: { type: Type.INTEGER },
         harga_maks: { type: Type.INTEGER },
-        harga_final: { type: Type.INTEGER },
-        deadline_klien: { type: Type.STRING },
-        deadline_disepakati: { type: Type.STRING },
+        harga_final: {
+          type: Type.INTEGER,
+          description: "Hanya jika pengguna menetapkan angkanya atau meminta biaya kilat",
+        },
+        deadline_klien: {
+          type: Type.STRING,
+          description: "ISO 8601 dengan offset. Isi hanya jika klien menyebut tanggal pasti.",
+        },
+        blok_usulan: {
+          type: Type.ARRAY,
+          description: "Hanya job baru: blok dari find_free_slots yang terpenuhi=true, atau dari alternatif_geser_deadline",
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              mulai: { type: Type.STRING },
+              selesai: { type: Type.STRING },
+            },
+            required: ["mulai", "selesai"],
+          },
+        },
+        draf_balasan: {
+          type: Type.STRING,
+          description: "Hanya job baru: draf balasan atau pertanyaan untuk klien",
+        },
       },
       required: ["klien", "judul"],
     },
@@ -183,6 +208,8 @@ export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
 ];
 
+const REQUEST_TIMEOUT_MS = 25_000;
+
 function isRetryableStatus(error: unknown): boolean {
   const msg = error instanceof Error ? error.message : String(error);
   return (
@@ -194,15 +221,43 @@ function isRetryableStatus(error: unknown): boolean {
   );
 }
 
+// Returns a fixed sentence only. The raw error can hold request details, so it is never shown.
+function describeFailure(error: unknown, timedOut: boolean): string {
+  if (timedOut) return "tidak menjawab dalam batas waktu";
+  const msg = error instanceof Error ? error.message : String(error);
+  const status = (error as { status?: number } | null)?.status;
+  if (status === 401 || status === 403 || /API[_ ]KEY/i.test(msg)) return "API key ditolak";
+  if (status === 404) return "model tidak tersedia untuk akun ini";
+  if (status === 429) return "kuota atau batas permintaan tercapai";
+  if (status === 400) return "permintaan ditolak";
+  if (status !== undefined && status >= 500) return "layanan sedang sibuk";
+  return "tidak dapat dihubungi";
+}
+
+// Gemini 3 drops the sampling settings and thinks at medium effort by default. Low keeps the
+// multi-step loop responsive; Flash-Lite already defaults to minimal, and 2.5 has no levels.
+function modelConfig(model: string): GenerateContentConfig {
+  if (!model.startsWith("gemini-3")) return { temperature: 0.2 };
+  if (model.includes("lite")) return {};
+  return { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } };
+}
+
 export interface GeminiTurnResult {
   text: string;
-  functionCalls: Array<{ name: string; args: Record<string, unknown> }>;
+  functionCalls: Array<{ id?: string; name: string; args: Record<string, unknown> }>;
+  // Untouched model content. It carries thought signatures that must be sent back as received.
+  content?: Content;
   modelUsed: string;
 }
 
 export async function generateAgentTurn(params: {
   contents: Content[];
   systemInstruction: string;
+  // Epoch ms shared by all turns of one run.
+  deadline?: number;
+  // The model that answered the previous turn, so a run does not switch back and forth.
+  preferredModel?: string;
+  requestTimeoutMs?: number;
 }): Promise<GeminiTurnResult> {
   const env = getServerEnv();
   if (!env.GEMINI_API_KEY) {
@@ -210,30 +265,40 @@ export async function generateAgentTurn(params: {
   }
 
   const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-  const models = [env.GEMINI_MODEL, env.GEMINI_MODEL_FALLBACK].filter(
-    (m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx,
+  const models = [params.preferredModel, env.GEMINI_MODEL, env.GEMINI_MODEL_FALLBACK].filter(
+    (m, idx, arr): m is string => Boolean(m) && arr.indexOf(m) === idx,
   );
+  const deadline = params.deadline ?? Number.POSITIVE_INFINITY;
+  const requestTimeoutMs = params.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
 
-  let lastError: unknown;
+  const failures: string[] = [];
 
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      const timeLeft = Math.min(requestTimeoutMs, deadline - Date.now());
+      if (timeLeft <= 0) {
+        failures.push(`${model}: ${describeFailure(null, true)}`);
+        break;
+      }
+      const abortSignal = AbortSignal.timeout(timeLeft);
       try {
         const response = await ai.models.generateContent({
           model,
           contents: params.contents,
           config: {
+            ...modelConfig(model),
             systemInstruction: params.systemInstruction,
-            temperature: 0.2,
             tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
+            abortSignal,
           },
         });
 
         const calls = (response.functionCalls ?? [])
-          .filter((fc): fc is { name: string; args?: Record<string, unknown> } =>
+          .filter((fc): fc is { id?: string; name: string; args?: Record<string, unknown> } =>
             Boolean(fc.name),
           )
           .map((fc) => ({
+            ...(fc.id ? { id: fc.id } : {}),
             name: fc.name,
             args: fc.args ?? {},
           }));
@@ -241,20 +306,23 @@ export async function generateAgentTurn(params: {
         return {
           text: response.text ?? "",
           functionCalls: calls,
+          content: response.candidates?.[0]?.content,
           modelUsed: model,
         };
       } catch (error) {
-        lastError = error;
-        if (isRetryableStatus(error) && attempt === 0) {
+        if (!abortSignal.aborted && isRetryableStatus(error) && attempt === 0) {
           await new Promise((r) => setTimeout(r, 800));
           continue;
         }
+        const failure = `${model}: ${describeFailure(error, abortSignal.aborted)}`;
+        console.warn(`[agen] Gemini gagal. ${failure}`);
+        failures.push(failure);
         break;
       }
     }
   }
 
-  throw lastError instanceof Error
-    ? lastError
-    : new Error("Gagal memanggil Gemini API.");
+  const unavailable = new Error(failures.join("; ") || "Gagal memanggil Gemini API.");
+  unavailable.name = "GeminiUnavailableError";
+  throw unavailable;
 }

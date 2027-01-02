@@ -237,7 +237,7 @@ export default function SettingsView() {
           </p>
         </div>
         <Button
-          className="h-10 gap-2 rounded-lg border-[#fecaca] px-3.5 text-xs text-[#b91c1c] hover:bg-[#fef2f2]"
+          className="touch-target h-10 gap-2 rounded-lg border-[#fecaca] px-3.5 text-xs text-[#b91c1c] hover:bg-[#fef2f2]"
           variant="outline"
           onClick={handleResetDemo}
         >
@@ -260,7 +260,7 @@ export default function SettingsView() {
       <div className="mb-4 hidden max-[760px]:block">
         <Link
           href={mobileSection === "profile" ? "/" : mobileSection === "classes" ? "/calendar" : "/settings#classes"}
-          className="text-[13px] font-semibold text-[#3730a3] no-underline"
+          className="touch-target text-[13px] font-semibold text-[#3730a3] no-underline"
         >
           ‹ {mobileSection === "profile" ? "Kembali" : mobileSection === "classes" ? "Kembali ke Kalender" : "Jadwal kuliah"}
         </Link>
@@ -478,7 +478,7 @@ export default function SettingsView() {
         </div>
 
         <Button
-          className="mt-5 h-10 gap-2 rounded-lg px-4 text-xs"
+          className="touch-target mt-5 h-10 gap-2 rounded-lg px-4 text-xs"
           disabled={savingProfile}
           type="submit"
           variant="primary"
@@ -553,7 +553,7 @@ export default function SettingsView() {
                 onChange={(e) => setClsEnd(e.target.value)}
               />
             </div>
-            <Button className="h-9 gap-1.5 rounded-lg text-xs" type="submit" variant="outline">
+            <Button className="touch-target h-9 gap-1.5 rounded-lg text-xs" type="submit" variant="outline">
               <Plus size={14} /> Tambah jadwal kuliah
             </Button>
           </form>
@@ -642,7 +642,7 @@ export default function SettingsView() {
                 required
               />
             </div>
-            <Button className="h-9 gap-1.5 rounded-lg text-xs" type="submit" variant="outline">
+            <Button className="touch-target h-9 gap-1.5 rounded-lg text-xs" type="submit" variant="outline">
               <Plus size={14} /> Tambah blok ujian/libur
             </Button>
           </form>
