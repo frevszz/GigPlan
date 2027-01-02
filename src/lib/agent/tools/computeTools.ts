@@ -4,6 +4,7 @@ import type {
   checkConflictsSchema,
   findFreeSlotsSchema,
 } from "@/lib/agent/schemas";
+import type { BlockedDate } from "@/types";
 import type { ToolContext } from "@/lib/agent/tools/types";
 import { estimatePrice } from "@/lib/pricing/estimate";
 import { checkConflicts } from "@/lib/scheduling/conflicts";
@@ -50,9 +51,21 @@ export async function findFreeSlotsTool(
   const timeZone = profile.zona_waktu || DEFAULT_TIMEZONE;
   const todayYmd = formatDateYmdInZone(new Date(), timeZone);
   const startYmd = args.tanggal_mulai ?? addDaysToYmd(todayYmd, 1);
-  const endYmd = args.tanggal_batas ?? addDaysToYmd(startYmd, 30);
+  const defaultEndYmd = addDaysToYmd(startYmd, 30);
+  const endYmd = args.tanggal_batas ?? defaultEndYmd;
 
-  return findFreeSlots({
+  const excludedDates: BlockedDate[] = (args.tanggal_dikecualikan ?? []).map((ymd) => ({
+    id: `dikecualikan:${ymd}`,
+    user_id: ctx.userId,
+    judul: "Dikecualikan pengguna",
+    tipe: "lainnya",
+    tanggal_mulai: ymd,
+    tanggal_selesai: ymd,
+    faktor_kapasitas: 0,
+    created_at: "",
+  }));
+
+  const slotInput = {
     jam_estimasi: args.jam_estimasi,
     tanggal_mulai: startYmd,
     tanggal_batas: endYmd,
@@ -63,10 +76,35 @@ export async function findFreeSlotsTool(
     zona_waktu: timeZone,
     cadangan_persen: args.cadangan_persen,
     class_schedules: classSchedules,
-    blocked_dates: blockedDates,
+    blocked_dates: [...blockedDates, ...excludedDates],
     job_blocks: jobBlocks,
     ignore_job_id: args.ignore_job_id,
-  });
+  };
+  const result = findFreeSlots(slotInput);
+
+  // When the client's date is too close, also report when the full work would fit.
+  const extended =
+    !result.terpenuhi && endYmd < defaultEndYmd
+      ? findFreeSlots({ ...slotInput, tanggal_batas: defaultEndYmd })
+      : null;
+
+  return {
+    ...result,
+    // The last partial block is not a completion date.
+    tanggal_selesai_tercepat: result.terpenuhi ? result.tanggal_selesai_tercepat : null,
+    jam_kurang: result.terpenuhi
+      ? 0
+      : Number((result.jam_dengan_cadangan - result.jam_teralokasi).toFixed(2)),
+    rentang_dicek: { tanggal_mulai: startYmd, tanggal_batas: endYmd },
+    ...(extended?.terpenuhi
+      ? {
+          alternatif_geser_deadline: {
+            tanggal_selesai_tercepat: extended.tanggal_selesai_tercepat,
+            blok_usulan: extended.blok_usulan,
+          },
+        }
+      : {}),
+  };
 }
 
 export async function checkConflictsTool(

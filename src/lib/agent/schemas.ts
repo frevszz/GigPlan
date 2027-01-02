@@ -27,7 +27,8 @@ export const jobStatusSchema = z.enum([
 ]);
 
 export const submitBriefAnalysisSchema = z.object({
-  job_id: z.uuid(),
+  // Optional because a brand-new conversation has no job yet.
+  job_id: z.uuid().optional(),
   ringkasan: z.string().trim().min(5).max(2000),
   deliverables: z.array(z.string().trim().min(1).max(300)).max(30),
   asumsi: z.array(z.string().trim().min(1).max(300)).max(20),
@@ -64,6 +65,7 @@ export const findFreeSlotsSchema = z.object({
   tanggal_mulai: ymdSchema.optional(),
   tanggal_batas: ymdSchema.optional(),
   cadangan_persen: z.number().finite().min(0).max(50).optional().default(20),
+  tanggal_dikecualikan: z.array(ymdSchema).max(31).optional(),
   ignore_job_id: z.uuid().optional(),
 });
 
@@ -79,28 +81,52 @@ export const calculatePriceSchema = z.object({
   kilat: z.boolean().optional().default(false),
 });
 
+const briefAnalysisSchema = submitBriefAnalysisSchema.omit({ job_id: true }).extend({
+  kompleksitas: z.union([
+    z.literal(1),
+    z.literal(2),
+    z.literal(3),
+    z.literal(4),
+    z.literal(5),
+  ]),
+});
+
+const proposeCreateJobShape = {
+  job_id: z.uuid().optional(),
+  klien: z.string().trim().min(1).max(200),
+  kontak_klien: z.string().trim().max(60).optional().default(""),
+  judul: z.string().trim().min(1).max(200),
+  status: jobStatusSchema.optional().default("negosiasi"),
+  brief_text: z.string().max(10000).optional(),
+  jam_estimasi: z.number().finite().positive().max(500).optional(),
+  harga_min: z.number().int().min(0).max(1_000_000_000).optional(),
+  harga_maks: z.number().int().min(0).max(1_000_000_000).optional(),
+  harga_final: z.number().int().min(0).max(1_000_000_000).optional(),
+  deadline_klien: isoDateTimeSchema.optional(),
+  deadline_disepakati: isoDateTimeSchema.optional(),
+};
+
+const hasValidPriceRange = (d: { harga_min?: number; harga_maks?: number }) =>
+  d.harga_min === undefined ||
+  d.harga_maks === undefined ||
+  d.harga_maks >= d.harga_min;
+const PRICE_RANGE_MESSAGE = "harga_maks harus >= harga_min";
+
+// Fields written to the jobs table once the user approves.
 export const proposeCreateJobSchema = z
+  .object({ ...proposeCreateJobShape, brief_analysis: briefAnalysisSchema.optional() })
+  .refine(hasValidPriceRange, PRICE_RANGE_MESSAGE);
+
+// Arguments the agent may send. Blocks and the reply draft are bundled because a new job has no id yet.
+export const proposeCreateJobToolSchema = z
   .object({
-    job_id: z.uuid().optional(),
-    klien: z.string().trim().min(1).max(200),
-    kontak_klien: z.string().trim().max(60).optional().default(""),
-    judul: z.string().trim().min(1).max(200),
-    status: jobStatusSchema.optional().default("negosiasi"),
-    brief_text: z.string().max(10000).optional(),
-    jam_estimasi: z.number().finite().positive().max(500).optional(),
-    harga_min: z.number().int().min(0).max(1_000_000_000).optional(),
-    harga_maks: z.number().int().min(0).max(1_000_000_000).optional(),
-    harga_final: z.number().int().min(0).max(1_000_000_000).optional(),
-    deadline_klien: isoDateTimeSchema.optional(),
-    deadline_disepakati: isoDateTimeSchema.optional(),
+    ...proposeCreateJobShape,
+    kontak_klien: z.string().trim().max(60).optional(),
+    status: jobStatusSchema.optional(),
+    blok_usulan: z.array(timeBlockSchema).max(60).optional(),
+    draf_balasan: z.string().trim().min(5).max(4000).optional(),
   })
-  .refine(
-    (d) =>
-      d.harga_min === undefined ||
-      d.harga_maks === undefined ||
-      d.harga_maks >= d.harga_min,
-    "harga_maks harus >= harga_min",
-  );
+  .refine(hasValidPriceRange, PRICE_RANGE_MESSAGE);
 
 export const proposeScheduleBlocksSchema = z.object({
   job_id: z.uuid(),
@@ -120,7 +146,7 @@ export const toolSchemas = {
   find_free_slots: findFreeSlotsSchema,
   check_conflicts: checkConflictsSchema,
   calculate_price: calculatePriceSchema,
-  propose_create_job: proposeCreateJobSchema,
+  propose_create_job: proposeCreateJobToolSchema,
   propose_schedule_blocks: proposeScheduleBlocksSchema,
   propose_client_reply: proposeClientReplySchema,
 } as const;
