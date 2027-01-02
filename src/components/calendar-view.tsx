@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { CalendarEventItem } from "@/types";
+import { assignLanes, type LanePosition } from "@/components/calendar-lanes";
 import Button from "@/components/ui/button";
 
 type ViewMode = "week" | "month" | "agenda";
@@ -86,6 +87,15 @@ function formatRangeHeading(fromYmd: string, toYmd: string): string {
   return a === b ? a : `${a} - ${b}`;
 }
 
+function laneStyle(position: LanePosition | undefined, sidePadding: number) {
+  const { lane, lanes } = position ?? { lane: 0, lanes: 1 };
+  const width = `(100% - ${sidePadding * 2}px) / ${lanes}`;
+  return {
+    left: `calc(${sidePadding}px + ${width} * ${lane})`,
+    width: `calc(${width}${lanes > 1 ? " - 2px" : ""})`,
+  };
+}
+
 export default function CalendarView() {
   const [view, setView] = useState<ViewMode>("week");
   const [anchorYmd, setAnchorYmd] = useState<string>(() => toYmdWib(new Date()));
@@ -157,6 +167,7 @@ export default function CalendarView() {
 
   const allDayBanners = visibleEvents.filter((ev) => ev.allDay);
   const timedEvents = visibleEvents.filter((ev) => !ev.allDay);
+  const lanePositions = assignLanes(timedEvents);
   const todayYmd = toYmdWib(new Date());
 
   function stepRange(direction: -1 | 1) {
@@ -197,10 +208,10 @@ export default function CalendarView() {
       </div>
 
       <div className="mt-4 hidden max-[760px]:block">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <button
             type="button"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#eef2ff] px-4 text-sm font-bold text-[#3730a3]"
+            className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[#eef2ff] px-4 text-sm font-bold text-[#3730a3]"
             onClick={() => {
               const [year, month] = selectedDayYmd.split("-").map(Number);
               setPickerYear(year);
@@ -215,13 +226,13 @@ export default function CalendarView() {
           <div className="flex gap-2">
             <Link
               href="/settings#classes"
-              className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-[#eef2ff] px-3 text-[11px] font-semibold text-[#3730a3] no-underline"
+              className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-[#eef2ff] px-3 text-[11px] font-semibold text-[#3730a3] no-underline"
             >
               <CalendarIcon size={14} aria-hidden="true" /> Jadwal kuliah
             </Link>
             <Link
               href="/settings#blocked"
-              className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-[#eef2ff] px-3 text-[11px] font-semibold text-[#3730a3] no-underline"
+              className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-[#eef2ff] px-3 text-[11px] font-semibold text-[#3730a3] no-underline"
             >
               <CalendarIcon size={14} aria-hidden="true" /> Blok ujian
             </Link>
@@ -231,7 +242,7 @@ export default function CalendarView() {
           <h2 className="m-0 text-[13px] font-bold">Pilih tanggal</h2>
           <button
             type="button"
-            className="text-[12px] font-semibold text-[#3730a3]"
+            className="touch-target text-[12px] font-semibold text-[#3730a3]"
             onClick={() => setPeriodPickerOpen(true)}
           >
             Semua tanggal&nbsp; ›
@@ -286,23 +297,37 @@ export default function CalendarView() {
             <span className={`rounded-full px-2.5 py-1 ${color}`} key={label}>{label}</span>
           ))}
         </div>
+        {allDayBanners
+          .filter((event) => {
+            const start = String(event.meta?.tanggal_mulai ?? event.mulai.slice(0, 10));
+            const end = String(event.meta?.tanggal_selesai ?? event.selesai.slice(0, 10));
+            return selectedDayYmd >= start && selectedDayYmd <= end;
+          })
+          .map((event) => (
+            <p
+              className="mt-3 mb-0 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-[13px] font-semibold text-[#b91c1c]"
+              key={event.id}
+            >
+              {event.judul}
+            </p>
+          ))}
         <div className="mt-4 grid grid-cols-[48px_1fr]">
           <div className="flex flex-col">
-            {HOURS.filter((hour) => hour <= 18).map((hour) => (
+            {HOURS.map((hour) => (
               <span className="h-[43px] border-t border-[#dbe4ef] pt-1 text-[11px] text-[#64748b]" key={hour}>
                 {String(hour).padStart(2, "0")}.00
               </span>
             ))}
           </div>
-          <div className="relative h-[516px] border-l border-[#dbe4ef]">
-            {HOURS.filter((hour) => hour <= 18).map((hour) => (
+          <div className="relative border-l border-[#dbe4ef]">
+            {HOURS.map((hour) => (
               <div className="h-[43px] border-t border-[#dbe4ef]" key={hour} />
             ))}
             {timedEvents
               .filter((event) => toYmdWib(new Date(event.mulai)) === selectedDayYmd)
               .map((event) => {
                 const start = Math.max(7, getWibHoursFloat(event.mulai));
-                const end = Math.min(19, getWibHoursFloat(event.selesai));
+                const end = Math.min(21, getWibHoursFloat(event.selesai));
                 const style =
                   event.jenis === "kuliah"
                     ? "border-[#bae6fd] bg-[#e0f2fe] text-[#0c4a6e]"
@@ -311,9 +336,10 @@ export default function CalendarView() {
                       : "border-dashed border-[#a78bfa] bg-[#ede9fe] text-[#4c1d95]";
                 return (
                   <div
-                    className={`absolute inset-x-2 overflow-hidden rounded-2xl border px-3 py-2 ${style}`}
+                    className={`absolute overflow-hidden rounded-2xl border px-3 py-2 ${style}`}
                     key={event.id}
                     style={{
+                      ...laneStyle(lanePositions.get(event.id), 8),
                       top: `${(start - 7) * 43 + 4}px`,
                       height: `${Math.max(42, (end - start) * 43 - 3)}px`,
                     }}
@@ -357,7 +383,7 @@ export default function CalendarView() {
                 {[pickerYear - 1, pickerYear, pickerYear + 1].map((year) => (
                   <button
                     type="button"
-                    className={`h-10 rounded-xl text-sm font-semibold ${year === pickerYear ? "bg-[#eef2ff] text-[#3730a3]" : "bg-[#f1f5f9] text-[#3730a3]"}`}
+                    className={`h-11 rounded-xl text-sm font-semibold ${year === pickerYear ? "bg-[#eef2ff] text-[#3730a3]" : "bg-[#f1f5f9] text-[#3730a3]"}`}
                     key={year}
                     onClick={() => setPickerYear(year)}
                     aria-pressed={year === pickerYear}
@@ -371,7 +397,7 @@ export default function CalendarView() {
                 {MONTHS.map((month, index) => (
                   <button
                     type="button"
-                    className={`h-10 rounded-xl text-sm font-semibold ${index === pickerMonth ? "bg-[#eef2ff] text-[#3730a3]" : "bg-[#f1f5f9] text-[#3730a3]"}`}
+                    className={`h-11 rounded-xl text-sm font-semibold ${index === pickerMonth ? "bg-[#eef2ff] text-[#3730a3]" : "bg-[#f1f5f9] text-[#3730a3]"}`}
                     key={month}
                     onClick={() => setPickerMonth(index)}
                     aria-pressed={index === pickerMonth}
@@ -392,7 +418,7 @@ export default function CalendarView() {
                   return (
                     <button
                       type="button"
-                      className={`h-10 rounded-xl text-sm font-semibold ${selected ? "bg-[#4f46e5] text-white" : "bg-[#f1f5f9] text-[#3730a3]"}`}
+                      className={`h-11 rounded-xl text-sm font-semibold ${selected ? "bg-[#4f46e5] text-white" : "bg-[#f1f5f9] text-[#3730a3]"}`}
                       key={day}
                       onClick={() => {
                         setSelectedDayYmd(ymd);
@@ -425,7 +451,10 @@ export default function CalendarView() {
             <Button
               className="-ml-px h-10 px-3 text-xs"
               variant="outline"
-              onClick={() => setAnchorYmd(toYmdWib(new Date()))}
+              onClick={() => {
+                setAnchorYmd(todayYmd);
+                setSelectedDayYmd(todayYmd);
+              }}
             >
               <CalendarIcon size={14} className="mr-1.5" />
               Hari ini
@@ -507,7 +536,7 @@ export default function CalendarView() {
         </div>
       ) : view === "week" ? (
         <div className="mt-5 overflow-x-auto rounded-xl border border-[#dbe4ef] bg-white max-[760px]:hidden">
-          <div className="min-w-[820px]">
+          <div className="min-w-[700px]">
             <div className="grid grid-cols-[72px_repeat(7,1fr)] border-b border-[#dbe4ef]">
               <div className="p-3 text-[11px] font-semibold text-[#64748b]" />
               {weekDays.map((ymd, idx) => {
@@ -605,10 +634,17 @@ export default function CalendarView() {
                             ? "border-[#4338ca] bg-[#4f46e5] text-white"
                             : "border-dashed border-2 border-[#4f46e5] bg-[#eef2ff]/95 text-[#3730a3]";
 
+                      const position = lanePositions.get(ev.id);
+                      const sideBySide = (position?.lanes ?? 1) > 1;
+
                       const cardContent = (
                         <div
-                          className={`absolute inset-x-1 overflow-hidden rounded-md border px-2 py-1 text-[11px] leading-tight shadow-2xs ${cls}`}
-                          style={{ top: `${topPx}px`, height: `${heightPx}px` }}
+                          className={`absolute overflow-hidden rounded-md border ${sideBySide ? "px-1" : "px-2"} py-1 text-[11px] leading-tight shadow-2xs ${cls}`}
+                          style={{
+                            ...laneStyle(position, 4),
+                            top: `${topPx}px`,
+                            height: `${heightPx}px`,
+                          }}
                           title={`${ev.judul} (${formatHm(ev.mulai)}-${formatHm(ev.selesai)})`}
                         >
                           {ev.jenis === "usulan" && (

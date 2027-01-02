@@ -252,7 +252,7 @@ export default function JobBoard() {
         >
           <Link
             href="/jobs"
-            className="mb-4 hidden text-[13px] font-semibold text-[#3730a3] no-underline max-[760px]:inline-block"
+            className="touch-target mb-4 hidden text-[13px] font-semibold text-[#3730a3] no-underline max-[760px]:inline-block"
             onClick={closeForm}
           >
             ‹ Kembali
@@ -494,13 +494,13 @@ export default function JobBoard() {
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
                   <div className="flex items-center gap-4">
                     <Link
-                      className="text-[13px] font-semibold text-[#4f46e5] underline underline-offset-2"
+                      className="touch-target text-[13px] font-semibold text-[#4f46e5] underline underline-offset-2"
                       href={`/jobs/${job.id}`}
                     >
                       Detail job
                     </Link>
                     <Link
-                      className="text-[13px] font-semibold text-[#475569] no-underline hover:text-[#0f172a] hover:underline"
+                      className="touch-target text-[13px] font-semibold text-[#475569] no-underline hover:text-[#0f172a] hover:underline"
                       href={`/agent-room?jobId=${job.id}`}
                     >
                       Bahas di Ruang Agen
@@ -509,7 +509,7 @@ export default function JobBoard() {
                   <button
                     type="button"
                     onClick={() => toggleJobComplete(job)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#dbe4ef] bg-[#f8fafc] px-3 py-1.5 text-xs font-semibold text-[#0f172a] hover:bg-[#eef2ff] hover:text-[#3730a3]"
+                    className="touch-target inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#dbe4ef] bg-[#f8fafc] px-3 py-1.5 text-xs font-semibold text-[#0f172a] hover:bg-[#eef2ff] hover:text-[#3730a3]"
                   >
                     {isDone ? (
                       <>

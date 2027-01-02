@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -113,6 +113,13 @@ export default function AgentRoom() {
   const [editValue, setEditValue] = useState("");
   const [busyActionId, setBusyActionId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const lastMessageRef = useRef<HTMLDivElement>(null);
+  const lastMessageId = messages[messages.length - 1]?.id;
+
+  // Show the newest reply from its first line; its approval cards follow below it.
+  useEffect(() => {
+    if (lastMessageId) lastMessageRef.current?.scrollIntoView({ block: "start" });
+  }, [lastMessageId]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -362,7 +369,7 @@ export default function AgentRoom() {
     "Chat baru";
 
   return (
-    <div className="relative flex min-h-screen bg-[#f8fafc]">
+    <div className="relative flex h-dvh overflow-hidden bg-[#f8fafc]">
       <Navbar
         variant="sidebar"
         activePage="agent-room"
@@ -375,11 +382,11 @@ export default function AgentRoom() {
         onDeleteThread={handleDeleteThread}
       />
 
-      <main className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#dbe4ef] bg-white px-5 max-[760px]:h-[88px] max-[760px]:pt-4 max-[760px]:px-5">
+      <main className="agent-room-main flex h-full min-w-0 flex-1 flex-col">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#dbe4ef] bg-white px-5 max-[760px]:h-[72px] max-[760px]:pt-2 max-[760px]:px-5 [@media(max-height:500px)]:h-14 [@media(max-height:500px)]:pt-0">
           <div className="flex min-w-0 items-center gap-[10px]">
             <Button
-              className="size-10 shrink-0 rounded-lg"
+              className="size-11 shrink-0 rounded-lg"
               onClick={() => setSidebarOpen((isOpen) => !isOpen)}
               variant="outline"
               aria-label={sidebarOpen ? "Tutup navigasi" : "Buka navigasi"}
@@ -426,7 +433,7 @@ export default function AgentRoom() {
           </div>
         </header>
 
-        <section className="relative isolate flex min-h-[calc(100vh-64px)] flex-1 flex-col overflow-hidden max-[760px]:min-h-[calc(100dvh-108px)]">
+        <section className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden">
           <CloudBackground />
 
           {(error || profileError) && (
@@ -436,7 +443,8 @@ export default function AgentRoom() {
           )}
 
           {messages.length === 0 ? (
-            <div className="mx-auto max-w-[620px] px-5 pt-[32px] text-center max-[760px]:absolute max-[760px]:top-[20%] max-[760px]:left-0 max-[760px]:right-0 max-[760px]:max-w-none">
+            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-[620px] px-5 pt-[32px] pb-4 text-center max-[760px]:flex max-[760px]:min-h-full max-[760px]:max-w-none max-[760px]:flex-col max-[760px]:justify-center max-[760px]:pt-4">
               <div className="mx-auto mb-4 grid size-20 place-items-center rounded-[22px] bg-[#4f46e5] text-white max-[760px]:mb-4">
                 <Image
                   src="/image/assets/Ikon GigPlan · persegi.svg"
@@ -467,11 +475,13 @@ export default function AgentRoom() {
                 </span>
               </p>
             </div>
+            </div>
           ) : (
             <div
-              className="mx-auto flex w-full max-w-[860px] flex-1 flex-col gap-4 overflow-y-auto px-5 pt-6 pb-6"
+              className="min-h-0 w-full flex-1 overflow-y-auto"
               aria-live="polite"
             >
+              <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 px-5 pt-6 pb-6">
               {messages.map((msg) => {
                 const runBundle =
                   msg.role === "assistant" && msg.run_id
@@ -482,9 +492,13 @@ export default function AgentRoom() {
                   : false;
 
                 return (
-                  <div key={msg.id} className="flex flex-col gap-3">
+                  <div
+                    key={msg.id}
+                    ref={msg.id === lastMessageId ? lastMessageRef : undefined}
+                    className="flex min-w-0 scroll-mt-4 flex-col gap-3"
+                  >
                     <div
-                      className={`max-w-[88%] whitespace-pre-line rounded-xl px-4 py-3 text-sm leading-6 ${
+                      className={`max-w-[88%] whitespace-pre-line [overflow-wrap:anywhere] rounded-xl px-4 py-3 text-sm leading-6 ${
                         msg.role === "user"
                           ? "ml-auto bg-[#4f46e5] text-white"
                           : "mr-auto border border-[#dbe4ef] bg-white text-[#0f172a]"
@@ -497,10 +511,14 @@ export default function AgentRoom() {
                       <div className="flex flex-col gap-3">
                         {runBundle.pending_actions.map((action) => {
                           const isWaiting = action.status === "menunggu";
+                          // schedule_blocks keeps its blocks in "sesudah"; create_job has an object there.
                           const blocksPreview =
-                            (action.pratinjau?.sesudah as
-                              | Array<{ mulai: string; selesai: string }>
-                              | undefined) ??
+                            (Array.isArray(action.pratinjau?.sesudah)
+                              ? (action.pratinjau.sesudah as Array<{
+                                  mulai: string;
+                                  selesai: string;
+                                }>)
+                              : undefined) ??
                             (action.pratinjau?.blok_usulan as
                               | Array<{ mulai: string; selesai: string }>
                               | undefined) ??
@@ -516,7 +534,7 @@ export default function AgentRoom() {
                           return (
                             <article
                               key={action.id}
-                              className="rounded-xl border border-[#b7c6ff] bg-white p-4 shadow-xs"
+                              className="min-w-0 rounded-xl border border-[#b7c6ff] bg-white p-4 shadow-xs [overflow-wrap:anywhere]"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
@@ -570,6 +588,19 @@ export default function AgentRoom() {
                                         ? ` · Final: ${formatRp(action.payload.harga_final)}`
                                         : ""}
                                     </p>
+                                    <p className="mt-0.5 mb-0 text-[#475569]">
+                                      Deadline klien:{" "}
+                                      {typeof action.payload?.deadline_klien === "string"
+                                        ? action.payload.deadline_klien.slice(0, 10)
+                                        : "belum pasti"}
+                                    </p>
+                                    {typeof action.pratinjau?.perkiraan_selesai ===
+                                      "string" && (
+                                      <p className="mt-0.5 mb-0 text-[#475569]">
+                                        Perkiraan selesai (belum disepakati klien):{" "}
+                                        {action.pratinjau.perkiraan_selesai.slice(0, 10)}
+                                      </p>
+                                    )}
                                     {typeof action.payload
                                       ?.deadline_disepakati === "string" && (
                                       <p className="mt-0.5 mb-0 text-[#475569]">
@@ -625,7 +656,7 @@ export default function AgentRoom() {
                                       onClick={() =>
                                         handleCopyText(action.id, draftPreview)
                                       }
-                                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2 py-1 text-[11px] font-semibold text-[#0f172a] hover:bg-[#eef2ff]"
+                                      className="touch-target inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2 py-1 text-[11px] font-semibold text-[#0f172a] hover:bg-[#eef2ff]"
                                     >
                                       <Copy size={12} aria-hidden="true" />
                                       {copiedId === action.id
@@ -649,7 +680,7 @@ export default function AgentRoom() {
                                 <div className="mt-3 flex flex-col gap-2">
                                   <div className="flex flex-wrap gap-2">
                                     <Button
-                                      className="h-9 gap-1.5 rounded-lg px-3.5 text-xs"
+                                      className="touch-target h-9 gap-1.5 rounded-lg px-3.5 text-xs"
                                       disabled={busyActionId === action.id}
                                       onClick={() =>
                                         handleApprove(action, "setuju")
@@ -664,7 +695,7 @@ export default function AgentRoom() {
                                       action.tipe_aksi === "create_job" ||
                                       action.tipe_aksi === "update_job") && (
                                       <Button
-                                        className="h-9 gap-1.5 rounded-lg px-3 text-xs"
+                                        className="touch-target h-9 gap-1.5 rounded-lg px-3 text-xs"
                                         disabled={busyActionId === action.id}
                                         onClick={() => {
                                           setEditingId(action.id);
@@ -690,7 +721,7 @@ export default function AgentRoom() {
                                     )}
 
                                     <Button
-                                      className="h-9 gap-1.5 rounded-lg border border-[#fecaca] px-3 text-xs text-[#b91c1c] hover:bg-[#fef2f2]"
+                                      className="touch-target h-9 gap-1.5 rounded-lg border border-[#fecaca] px-3 text-xs text-[#b91c1c] hover:bg-[#fef2f2]"
                                       disabled={busyActionId === action.id}
                                       onClick={() => {
                                         setRejectingId(action.id);
@@ -729,10 +760,11 @@ export default function AgentRoom() {
                                           }
                                         />
                                       )}
-                                      <div className="flex gap-2">
+                                      <div className="flex flex-wrap gap-2">
                                         <Button
-                                          className="h-8 rounded-lg px-3 text-xs"
+                                          className="touch-target h-8 rounded-lg px-3 text-xs"
                                           variant="primary"
+                                          disabled={busyActionId === action.id}
                                           onClick={() => {
                                             const patch =
                                               action.tipe_aksi ===
@@ -751,7 +783,7 @@ export default function AgentRoom() {
                                           Simpan perubahan & Setuju
                                         </Button>
                                         <Button
-                                          className="h-8 rounded-lg px-3 text-xs"
+                                          className="touch-target h-8 rounded-lg px-3 text-xs"
                                           variant="outline"
                                           onClick={() => setEditingId(null)}
                                         >
@@ -776,10 +808,11 @@ export default function AgentRoom() {
                                           setRejectReason(e.target.value)
                                         }
                                       />
-                                      <div className="flex gap-2">
+                                      <div className="flex flex-wrap gap-2">
                                         <Button
-                                          className="h-8 rounded-lg bg-[#b91c1c] px-3 text-xs text-white hover:bg-[#991b1b]"
+                                          className="touch-target h-8 rounded-lg bg-[#b91c1c]! px-3 text-xs text-white! hover:bg-[#991b1b]!"
                                           disabled={
+                                            busyActionId === action.id ||
                                             rejectReason.trim().length < 3
                                           }
                                           onClick={() =>
@@ -791,7 +824,7 @@ export default function AgentRoom() {
                                           Kirim penolakan & Minta revisi
                                         </Button>
                                         <Button
-                                          className="h-8 rounded-lg px-3 text-xs"
+                                          className="touch-target h-8 rounded-lg px-3 text-xs"
                                           variant="outline"
                                           onClick={() => setRejectingId(null)}
                                         >
@@ -818,7 +851,8 @@ export default function AgentRoom() {
                               [msg.run_id!]: !prev[msg.run_id!],
                             }))
                           }
-                          className="flex w-full cursor-pointer items-center justify-between text-xs font-semibold text-[#475569]"
+                          aria-expanded={logOpen}
+                          className="touch-target flex w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-semibold text-[#475569]"
                         >
                           <span className="inline-flex items-center gap-2">
                             <Terminal size={14} aria-hidden="true" />
@@ -884,11 +918,11 @@ export default function AgentRoom() {
                               ? "Terkirim (simulasi)"
                               : dr.status}
                           </span>
-                          <div className="flex gap-2">
+                          <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
                               onClick={() => handleCopyText(dr.id, dr.isi)}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 font-semibold text-[#0f172a]"
+                              className="touch-target inline-flex cursor-pointer items-center gap-1 rounded border border-[#cbd5e1] bg-white px-2.5 py-1 font-semibold text-[#0f172a]"
                             >
                               <Copy size={12} aria-hidden="true" />
                               {copiedId === dr.id ? "Tersalin" : "Salin ke WA"}
@@ -897,7 +931,7 @@ export default function AgentRoom() {
                               <button
                                 type="button"
                                 onClick={() => markDraftSent(dr.id)}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#4f46e5] px-2.5 py-1 font-semibold text-white"
+                                className="touch-target inline-flex cursor-pointer items-center gap-1 rounded bg-[#4f46e5] px-2.5 py-1 font-semibold text-white"
                               >
                                 <Send size={12} aria-hidden="true" />
                                 Tandai terkirim (simulasi)
@@ -913,11 +947,12 @@ export default function AgentRoom() {
                   </div>
                 </section>
               )}
+              </div>
             </div>
           )}
 
-          <div className="agent-room-composer mt-auto w-full px-5 pt-4 pb-[22px] max-[760px]:fixed max-[760px]:inset-x-0 max-[760px]:bottom-[86px] max-[760px]:z-20 max-[760px]:flex max-[760px]:flex-col-reverse max-[760px]:gap-1.5 max-[760px]:px-5 max-[760px]:pt-3 max-[760px]:pb-3">
-            <p className="hidden max-[760px]:block max-[760px]:text-center max-[760px]:text-[10px] max-[760px]:leading-[1.4] max-[760px]:text-[#64748b]">
+          <div className="agent-room-composer w-full shrink-0 px-5 pt-4 pb-[22px] max-[760px]:flex max-[760px]:flex-col-reverse max-[760px]:gap-1.5 max-[760px]:pt-3 max-[760px]:pb-3 [@media(max-height:500px)]:pt-2 [@media(max-height:500px)]:pb-2">
+            <p className="m-0 hidden max-[760px]:block [@media(max-height:500px)]:hidden max-[760px]:text-center max-[760px]:text-[10px] max-[760px]:leading-[1.4] max-[760px]:text-[#64748b]">
               Agen hanya mengusulkan. Job, blok kalender, dan draf balasan baru
               disimpan setelah kamu menekan Setuju.
             </p>
@@ -927,14 +962,14 @@ export default function AgentRoom() {
               id="composer"
             >
               <label
-                className="mb-[7px] block text-xs font-semibold text-[#475569] max-[760px]:hidden"
+                className="mb-[7px] block text-xs font-semibold text-[#475569] max-[760px]:sr-only [@media(max-height:500px)]:sr-only"
                 htmlFor="agent-message"
               >
                 Tulis pesan atau tempel brief klien
               </label>
               <div className="flex items-end gap-[10px]">
                 <textarea
-                  className="min-h-[68px] flex-1 resize-y rounded-lg border border-[#64748b] bg-white px-3 py-[11px] text-sm text-[#0f172a] outline-none placeholder:text-[#737373] focus:border-[#4f46e5] focus:ring-2 focus:ring-[#c7d2fe] max-[760px]:min-h-[46px] max-[760px]:resize-none max-[760px]:border-0 max-[760px]:px-1 max-[760px]:py-2"
+                  className="field-sizing-content max-h-[min(200px,30dvh)] min-h-[68px] min-w-0 flex-1 resize-y [@media(max-height:500px)]:min-h-[46px] rounded-lg border border-[#64748b] bg-white px-3 py-[11px] text-sm text-[#0f172a] outline-none placeholder:text-[#737373] focus:border-[#4f46e5] focus:ring-2 focus:ring-[#c7d2fe] max-[760px]:min-h-[46px] max-[760px]:text-base max-[760px]:resize-none max-[760px]:border-0 max-[760px]:px-1 max-[760px]:py-2"
                   id="agent-message"
                   onChange={(event) => setMessage(event.target.value)}
                   placeholder="Tempel brief klien, atau tulis pesan..."
@@ -951,23 +986,23 @@ export default function AgentRoom() {
                   <Send className="hidden max-[760px]:ml-1 max-[760px]:block" size={13} aria-hidden="true" />
                 </Button>
               </div>
-              <p className="mt-[7px] mb-0 text-xs leading-5 text-[#475569] max-[760px]:hidden">
+              <p className="mt-[7px] mb-0 text-xs leading-5 text-[#475569] max-[760px]:hidden [@media(max-height:500px)]:hidden">
                 Agen hanya mengusulkan. Job, blok kalender, dan draf balasan
                 baru disimpan setelah kamu menekan Setuju.
               </p>
             </form>
 
             {messages.length === 0 && (
-              <div className="mx-auto mt-[11px] flex max-w-[860px] flex-wrap gap-2 max-[760px]:hidden">
+              <div className="mx-auto mt-[11px] flex max-w-[860px] flex-wrap gap-2 max-[760px]:hidden [@media(max-height:500px)]:hidden">
                 {SUGGESTIONS.map(({ label, prompt }) => (
                   <Button
-                    className="max-w-[155px] truncate rounded-lg px-[12px] py-[10px] text-left text-xs"
+                    className="touch-target max-w-[155px] rounded-lg px-[12px] py-[10px] text-left text-xs"
                     key={label}
                     onClick={() => runPrompt(prompt)}
                     variant="card"
                     title={prompt}
                   >
-                    {prompt}
+                    <span className="truncate">{prompt}</span>
                   </Button>
                 ))}
               </div>
@@ -977,7 +1012,7 @@ export default function AgentRoom() {
                 {threads.length === 0 ? (
                   SUGGESTIONS.map(({ label, prompt }) => (
                     <Button
-                      className="h-8 shrink-0 rounded-full px-2.5 text-[10px]"
+                      className="touch-target h-8 shrink-0 rounded-full px-3 text-xs"
                       key={label}
                       onClick={() => runPrompt(prompt)}
                       title={prompt}
@@ -989,7 +1024,7 @@ export default function AgentRoom() {
                 ) : (
                   <>
                     <Button
-                      className="h-8 shrink-0 rounded-xl px-2.5 text-[10px]"
+                      className="touch-target h-8 shrink-0 rounded-xl px-3 text-xs"
                       onClick={() =>
                         runPrompt("Bantu saya membuat job baru dari brief yang akan saya berikan.")
                       }
@@ -1001,13 +1036,13 @@ export default function AgentRoom() {
                       const title = thread.job_klien || thread.judul;
                       return (
                         <Button
-                          className="h-8 max-w-[180px] shrink-0 truncate rounded-xl px-2.5 text-[10px]"
+                          className="touch-target h-8 max-w-[200px] shrink-0 rounded-xl px-3 text-xs"
                           key={thread.id}
                           onClick={() => loadThreadDetail(thread.id)}
                           title={`Lanjutkan ${title}`}
                           variant="card"
                         >
-                          Lanjutkan {title}
+                          <span className="truncate">Lanjutkan {title}</span>
                         </Button>
                       );
                     })}

@@ -206,7 +206,7 @@ export default function Dashboard() {
           </div>
 
           <Link
-            className="mt-[29px] inline-block text-[13px] font-semibold text-[#4f46e5] underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-[3px] focus-visible:outline-[#a5b4fc] max-[760px]:order-4 max-[760px]:mt-[10px] max-[760px]:no-underline"
+            className="touch-target mt-[29px] inline-block text-[13px] font-semibold text-[#4f46e5] underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-[3px] focus-visible:outline-[#a5b4fc] max-[760px]:order-4 max-[760px]:mt-[10px] max-[760px]:no-underline"
             href="/calendar"
           >
             Lihat jadwal lengkap <span aria-hidden="true">›</span>
@@ -263,7 +263,7 @@ export default function Dashboard() {
                         {actionBadgeLabel(action.tipe_aksi)}
                       </span>
                       <Link
-                        className="text-[13px] font-semibold text-[#4f46e5] no-underline hover:underline"
+                        className="touch-target text-[13px] font-semibold text-[#4f46e5] no-underline hover:underline"
                         href={
                           jobId
                             ? `/agent-room?jobId=${jobId}`
@@ -295,7 +295,7 @@ export default function Dashboard() {
             Job aktif
           </h2>
           <Link
-            className="whitespace-nowrap text-[13px] font-semibold text-[#4f46e5] underline underline-offset-2"
+            className="touch-target whitespace-nowrap text-[13px] font-semibold text-[#4f46e5] underline underline-offset-2"
             href="/jobs"
           >
             Buka papan job
@@ -303,7 +303,7 @@ export default function Dashboard() {
         </div>
 
         <div className="mt-5 overflow-x-auto max-[760px]:hidden">
-          <table className="w-full min-w-[680px] border-collapse text-left">
+          <table className="w-full min-w-[600px] border-collapse text-left">
             <thead>
               <tr>
                 <th
@@ -391,7 +391,7 @@ export default function Dashboard() {
               </div>
               <Link
                 href={`/jobs/${job.id}`}
-                className="mt-1 block text-sm font-bold text-[#0f172a] no-underline"
+                className="touch-target mt-1 block text-sm font-bold text-[#0f172a] no-underline"
               >
                 {job.judul}
               </Link>
